@@ -28,7 +28,7 @@ dsh plugin --profile desktop add github:nfeuism/dsh-version-control
 
 ```sh
 npm pack
-dsh plugin --profile desktop add ./dsh-version-control-0.2.0.tgz
+dsh plugin --profile desktop add ./dsh-version-control-0.2.1.tgz
 ```
 
 装好后完整退出并重新打开 DSH。
@@ -82,9 +82,15 @@ Agent 工具 `dsh_version_control` 暴露同样的能力（`action`：`list` / `
   - 用 DSH 自带的 pnpm 在该 profile 内执行 `pnpm add <名称>@<版本>`。
 - 找不到兼容版本或安装失败会在报告里写明，不会卸载原插件。
 
+## 与 dsh-purge 共存
+
+- `dsh-purge` 应用后会移动 `app.asar` 并改用解包目录 `resources/app`。此时版本控制插件会从 `resources/app/package.json` 读取当前版本，版本列表、升级前检查、插件适配和状态查询仍可使用。
+- 升级/回退会被阻止并提示：请先在 Purge 面板恢复原版，或执行 `/purge revert`，按提示重启 DSH 后再操作，避免官方安装包与 Purge 解包补丁冲突。
+- 插件不会修改或删除 Purge 的 `resources/app`、`app.asar.purge-*.bak` 和 `.dsh/dsh-purge` 状态。
+
 ## 实测范围与限制
 
-- 实测路径：Windows x64，DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4`（含历史会话修复与插件适配）。
+- 实测路径：Windows x64，DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4`（含历史会话修复与插件适配）；并实测与已应用的 `dsh-purge-community@1.9.0` 共存（解包布局下可读取版本与列表，切换版本被安全拦截）。
 - 目前只支持 Windows x64 桌面版的官方版本化安装包；其他平台可查看状态，不能执行版本切换。
 - 自动切换的插件来自 npm registry；本地 tgz / link 安装的插件若需要切换且 npm 上有同名包，会改为 npm 版本。
 - 切换插件版本后需要完整重启 DSH 才会加载新版本；插件会在报告中提示，不会自动再次重启。

@@ -466,6 +466,7 @@ window.__ModuleLoader__.load({
       }, [refresh]);
 
       var supported = !data || data.supported !== false;
+      var purgeApplied = Boolean(data && data.purgeApplied === true);
       var installing = busy === "installing";
       var busyAny = busy !== "";
       var pending = data && data.pending ? data.pending : null;
@@ -500,6 +501,10 @@ window.__ModuleLoader__.load({
 
       var askApply = async function () {
         if (!selected || busyAny || !supported) return;
+        if (purgeApplied) {
+          setError("检测到 dsh-purge 已应用（app.asar 已解包为 resources/app）。请先在 Purge 面板恢复原版，或执行 /purge revert，重启 DSH 后再升级或回退。");
+          return;
+        }
         setBusy("preflight");
         setError("");
         setPreflight(null);
@@ -550,6 +555,7 @@ window.__ModuleLoader__.load({
           ),
           h("div", { className: "dshvc-body" },
             data === null ? h(Banner, { tone: "info" }, h(Spinner), " 正在加载…") : null,
+            purgeApplied ? h(Banner, { tone: "warn" }, "检测到 dsh-purge 已应用（app.asar 已解包为 resources/app）。当前可正常查看版本与检查插件；升级/回退前请先在 Purge 面板恢复原版，或执行 /purge revert，重启 DSH 后再试。") : null,
             !supported ? h(Banner, { tone: "warn" }, "当前环境不是受支持的 Windows x64 桌面版，只能查看状态，不能执行版本切换。") : null,
             error ? h(Banner, { tone: "bad" }, error) : null,
             notice ? h(Banner, { tone: installing ? "info" : "ok" }, notice) : null,

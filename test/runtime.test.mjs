@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readAsarVersion } from '../lib/asar.js';
-import { runCompatibilityScan, formatScanReport, runStartupCheck, listOfficialVersions, versionDirection } from '../lib/runtime.js';
+import { runCompatibilityScan, formatScanReport, runStartupCheck, listOfficialVersions, versionDirection, readInstallInfo } from '../lib/runtime.js';
 import { migrateWorkspaceForTarget } from '../lib/workspace.js';
 
 function buildAsar(version) {
@@ -21,6 +21,36 @@ function buildAsar(version) {
   const padding = Buffer.alloc(paddedLength - json.length);
   return Buffer.concat([head, json, padding, content]);
 }
+
+test('readInstallInfo prefers app.asar and falls back to the dsh-purge unpacked app directory', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-install-info-'));
+  try {
+    const resourcesDir = join(dir, 'resources');
+    mkdirSync(join(resourcesDir, 'app'), { recursive: true });
+    const paths = { resourcesDir, asarPath: join(resourcesDir, 'app.asar') };
+    writeFileSync(paths.asarPath, buildAsar('0.4.0-alpha.2'));
+    const asarInfo = readInstallInfo(paths);
+    assert.deepEqual(
+      { version: asarInfo.version, layout: asarInfo.layout, purgeApplied: asarInfo.purgeApplied },
+      { version: '0.4.0-alpha.2', layout: 'asar', purgeApplied: false },
+    );
+
+    rmSync(paths.asarPath);
+    writeFileSync(join(resourcesDir, 'app', 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.3.0-rc.4' }));
+    writeFileSync(join(resourcesDir, 'app.asar.purge-abc.bak'), 'backup');
+    const unpackedInfo = readInstallInfo(paths);
+    assert.equal(unpackedInfo.version, '0.3.0-rc.4');
+    assert.equal(unpackedInfo.layout, 'unpacked');
+    assert.equal(unpackedInfo.purgeApplied, true);
+    assert.equal(unpackedInfo.purgeBackup, join(resourcesDir, 'app.asar.purge-abc.bak'));
+
+    rmSync(join(resourcesDir, 'app'), { recursive: true, force: true });
+    rmSync(join(resourcesDir, 'app.asar.purge-abc.bak'));
+    assert.throws(() => readInstallInfo(paths), /未找到 DSH 桌面安装或版本信息/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('readAsarVersion parses the embedded package.json version', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-asar-'));

@@ -219,6 +219,68 @@ test('preflight route lists installed plugins that do not support the target ver
   }
 });
 
+test('unpacked dsh-purge layout is readable, lists versions and blocks version changes', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-purge-layout-'));
+  const originalFetch = globalThis.fetch;
+  try {
+    const resourcesDir = join(dir, 'resources');
+    const unpackedDir = join(resourcesDir, 'app');
+    mkdirSync(unpackedDir, { recursive: true });
+    writeFileSync(join(unpackedDir, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.3.0-rc.4' }));
+    writeFileSync(join(resourcesDir, 'app.asar.purge-1234.bak'), 'not a real asar; the unpacked package.json is authoritative');
+    const profileDir = join(dir, 'profiles', 'desktop');
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(join(profileDir, 'package.json'), JSON.stringify({ name: 'dsh-profile-desktop', dependencies: {} }));
+    const paths = {
+      resourcesDir,
+      asarPath: join(resourcesDir, 'app.asar'),
+      profileDir,
+      dshHome: dir,
+      pendingPath: join(dir, 'pending.json'),
+      reportPath: join(dir, 'report.json'),
+      statePath: join(dir, 'state.json'),
+      logsDir: join(dir, 'logs'),
+    };
+    const { byPath } = setup(paths);
+    const headers = { host: '127.0.0.1:43120', origin: 'dsh-app://app' };
+
+    const state = await call(byPath('/dsh-version/state'), { method: 'GET', headers });
+    assert.equal(state.res.status, 200);
+    assert.equal(state.json.currentVersion, '0.3.0-rc.4');
+    assert.equal(state.json.layout, 'unpacked');
+    assert.equal(state.json.purgeApplied, true);
+    assert.match(state.json.purgeBackup, /app\.asar\.purge-1234\.bak$/);
+    assert.equal(state.json.supported, process.platform === 'win32');
+
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('api.github.com')) {
+        return { ok: true, json: async () => ([{ name: 'dsh-v0.4.0-alpha.2' }, { name: 'dsh-v0.3.0-rc.3' }]) };
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    };
+    const versions = await call(byPath('/dsh-version/versions'), { method: 'GET', headers });
+    assert.equal(versions.res.status, 200);
+    assert.equal(versions.json.currentVersion, '0.3.0-rc.4');
+    assert.equal(versions.json.layout, 'unpacked');
+    assert.equal(versions.json.purgeApplied, true);
+    assert.ok(versions.json.upgrades.includes('0.4.0-alpha.2'));
+    assert.ok(versions.json.downgrades.includes('0.3.0-rc.3'));
+
+    const blocked = await call(byPath('/dsh-version/apply'), {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ version: '0.4.0-alpha.2' }),
+    });
+    assert.equal(blocked.res.status, 409);
+    assert.equal(blocked.json.ok, false);
+    assert.match(blocked.json.error, /dsh-purge/);
+    assert.match(blocked.json.error, /恢复原版|purge revert/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('downgrade route validates the request body before doing any work', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-http-body-'));
   try {

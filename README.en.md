@@ -26,7 +26,7 @@ Or from a local checkout:
 
 ```sh
 npm pack
-dsh plugin --profile desktop add ./dsh-version-control-0.2.0.tgz
+dsh plugin --profile desktop add ./dsh-version-control-0.2.1.tgz
 ```
 
 Fully quit and reopen DSH after installing.
@@ -78,9 +78,15 @@ The `dsh_version_control` agent tool exposes the same operations (`action`: `lis
   - installed inside the profile with DSH's bundled pnpm (`pnpm add <name>@<version>`).
 - Missing candidates or install failures are reported; the original plugin is not uninstalled automatically.
 
+## Coexistence with dsh-purge
+
+- Once `dsh-purge` is applied it moves `app.asar` aside and runs the unpacked `resources/app` directory. The version-control plugin then reads the current version from `resources/app/package.json`, so version lists, preflight, plugin adaptation and status still work.
+- Upgrades/rollbacks are blocked with a prompt: restore the original in the Purge panel (or run `/purge revert`), restart DSH, then retry. This avoids conflicts between the official installer and Purge's unpacked patches.
+- The plugin never modifies or deletes Purge's `resources/app`, `app.asar.purge-*.bak` files or `.dsh/dsh-purge` state.
+
 ## Scope and limits
 
-- Tested path: Windows x64, DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4` (history repair and plugin adaptation included).
+- Tested path: Windows x64, DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4` (history repair and plugin adaptation included); also tested with an applied `dsh-purge-community@1.9.0` (version/list reading works in the unpacked layout and version switching is safely blocked).
 - Version switching is Windows x64 desktop only (official versioned installers are `win-x64`); other platforms can read status only.
 - Switched plugin versions load after a full DSH restart; the plugin reports this and does not restart a second time automatically.
 - Installers are verified through Authenticode and version resources rather than a pinned hash. Session-log compatibility handling targets 0.3.x (it marks 0.4-only events as `ignorable`).
