@@ -202,7 +202,7 @@ window.__ModuleLoader__.load({
           ),
           selected ? h("span", { className: "dshdg-selected-hint" }, "已选择：" + selected) : h("span", { className: "dshdg-selected-hint" }, "选中版本后点击左侧按钮")
         ),
-        h("p", { className: "dshdg-note" }, "降级前会自动备份 storages 与 profile 配置，并把 0.4 的 workspace.json 还原为 0.3 可读的 v2（保留全部工作区和会话 ID）。随后 DSH 退出并静默安装官方旧版本，完成后自动重新打开。")
+        h("p", { className: "dshdg-note" }, "降级前会自动备份 storages、会话日志与 profile 配置，并把 0.4 的 workspace.json 还原为 0.3 可读的 v2；0.4 新增的会话事件会被标记为 ignorable，避免旧版拒绝加载历史会话。随后 DSH 退出并静默安装官方旧版本，完成后自动重新打开。")
       );
     }
 
@@ -288,8 +288,9 @@ window.__ModuleLoader__.load({
           h("h2", { id: "dshdg-confirm-title" }, "确认降级到 " + props.version + "？"),
           h("p", null, "此操作会退出并重启 DSH，请先保存手头正在处理的内容。"),
           h("ul", null,
-            h("li", null, "备份 storages 与 profile 配置到 ~/.dsh/dsh-downgrade/backups/"),
+            h("li", null, "备份 storages、会话日志与 profile 配置到 ~/.dsh/dsh-downgrade/backups/"),
             h("li", null, "把 workspace.json 从 v3 还原为 v2，保留历史会话索引"),
+            h("li", null, "把 0.4 新增的会话事件标记为 ignorable，让 0.3 能加载历史会话"),
             h("li", null, "下载并校验 DeepSeek 官方安装包（签名 + 版本号）"),
             h("li", null, "静默安装 " + props.version + " 并重新打开 DSH"),
             h("li", null, "重新打开后自动扫描其他插件，并切换不兼容的版本")
@@ -411,7 +412,7 @@ window.__ModuleLoader__.load({
         try {
           var result = await api("/dsh-downgrade/downgrade", { method: "POST", body: JSON.stringify({ version: target }) });
           setBusy("installing");
-          setNotice("已开始从 " + result.fromVersion + " 降级到 " + result.targetVersion + "。DSH 将在约 3 秒后退出并安装，完成后自动重新打开。");
+          setNotice("已开始从 " + result.fromVersion + " 降级到 " + result.targetVersion + (result.migratedSessions > 0 ? "，已兼容处理 " + result.migratedSessions + " 个会话日志" : "") + "。DSH 将在约 3 秒后退出并安装，完成后自动重新打开。");
         } catch (downgradeError) {
           setBusy("");
           setNotice("");
