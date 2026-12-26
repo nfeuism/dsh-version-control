@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, name, inject } from '../index.js';
 
-test('plugin registers its agent tool and /downgrade command', async () => {
-  assert.equal(name, 'dsh-downgrade');
+test('version-control plugin registers its agent tool and slash commands', async () => {
+  assert.equal(name, 'dsh-version-control');
   assert.deepEqual(inject, ['tools']);
   const tools = [];
   const commands = [];
@@ -30,13 +30,13 @@ test('plugin registers its agent tool and /downgrade command', async () => {
   apply(ctx);
   assert.equal(effectSeen, true);
   assert.equal(tools.length, 1);
-  assert.equal(tools[0].name, 'dsh_downgrade');
-  assert.deepEqual(tools[0].parameters.properties.action.enum, ['list', 'downgrade', 'scan', 'report']);
+  assert.equal(tools[0].name, 'dsh_version_control');
+  assert.deepEqual(tools[0].parameters.properties.action.enum, ['list', 'apply', 'scan', 'report']);
   assert.equal(typeof tools[0].execute, 'function');
-  assert.equal(commands.length, 1);
-  assert.equal(commands[0].name, 'downgrade');
-  assert.equal(typeof commands[0].handler, 'function');
+  assert.deepEqual(commands.map((command) => command.name).sort(), ['downgrade', 'upgrade']);
+  for (const command of commands) assert.equal(typeof command.handler, 'function');
   const help = await commands[0].handler({ rawInput: 'help' });
   assert.equal(help.kind, 'success');
-  assert.match(help.text, /\/downgrade/);
+  assert.match(help.text, /升级/);
+  assert.match(help.text, /回退/);
 });

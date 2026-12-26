@@ -1,82 +1,92 @@
-# dsh-downgrade
+# dsh-version-control
 
-DeepSeek Harness（DSH）桌面版降级插件（Windows x64）。把桌面应用回退到官方旧版本，同时保留历史对话索引，并在降级后为不兼容的已装插件切换兼容版本。
+DeepSeek Harness（DSH）桌面版**版本控制插件**（Windows x64）：用鼠标点选即可**升级或回退**官方版本，自动保护历史对话，并自动识别、切换不兼容的插件版本。
 
 > 非 DeepSeek 官方插件。安装插件会在本机运行第三方代码，请先阅读源码。
 
+![icon](assets/icon.png)
+
 ## 它解决什么问题
 
-1. **历史对话不丢**：DSH 0.4 把 `~/.dsh/storages/workspace.json` 的工作区域格式升级到 v3（`environments` 表 + `defaultEnvironmentId`）。直接装回 0.3.x 后，0.3 读不懂 v3，工作区和 `sessionIds` 索引从界面消失，看起来像历史对话没了（会话日志其实还在 `~/.dsh/sessions/`）。本插件在降级前把这一改动备份并还原为 0.3 能读的 v2（`path` 字段），保留全部工作区和会话 ID。
-2. **官方包可校验**：只从 `download.deepseek.com` 下载对应版本的官方安装包，校验 Authenticode 签名者包含 DeepSeek、且安装包版本号等于目标版本后才执行静默安装。
-3. **降级后插件适配**：重新打开 DSH 后自动扫描 profile 中其它第三方插件，读取其 `dsh.compatibility.dshReleases` / `dsh.compatibility.dsh` / `engines.dsh` / `@deepseek-ai/dsh-*` peer 依赖范围；对不兼容的插件从 npm 找出并安装支持目标版本的最高版本。
+1. **升级和回退都能点**：侧边栏「版本控制」窗口列出高于当前版本的「可升级」版本和低于当前版本的「可降级 / 回退」版本；选中后点一次按钮即可下载、校验并静默安装官方安装包。
+2. **历史对话不丢**：DSH 0.4 把 `~/.dsh/storages/workspace.json` 升级到 v3，并在会话日志里写入 0.4 新增事件（例如 `environment/change`）。直接装回 0.3.x 时，前者让工作区列表消失，后者让旧版以“newer harness”为由拒绝加载整个会话。插件在回退前自动备份并把 workspace 还原为 v2，同时把旧版不认识的事件标记为 `ignorable: true`，历史会话即可继续加载。
+3. **官方包可校验**：只从 `download.deepseek.com` 下载对应版本的官方安装包，校验 Authenticode 签名者包含 DeepSeek、且安装包版本号等于目标版本后才执行静默安装。
+4. **自动识别并适配插件版本**：切换版本后重新打开 DSH，插件会自动扫描其它第三方插件；兼容的保持原样，不兼容的从 npm 找出支持当前版本的最高兼容版本——可能是升级，也可能是回退——自动安装。
 
 ## 安装
 
-需要 DSH 桌面版 0.3.0-rc.1 及以上（0.4.0-alpha.2 实测）。
+需要 DSH 桌面版 0.3.0-rc.1 及以上（已在 0.3.0-rc.4 与 0.4.0-alpha.2 实测）。
 
 通过官方 CLI（GitHub 安装）：
 
 ```sh
-dsh plugin --profile desktop add github:nfeuism/dsh-downgrade
+dsh plugin --profile desktop add github:nfeuism/dsh-version-control
 ```
 
 或者下载仓库后安装本地包：
 
 ```sh
 npm pack
-dsh plugin --profile desktop add ./dsh-downgrade-0.1.0.tgz
+dsh plugin --profile desktop add ./dsh-version-control-0.2.0.tgz
 ```
 
 装好后完整退出并重新打开 DSH。
 
 ## 使用
 
-### 交互式窗口（鼠标点击）
+### 交互窗口（鼠标点击）
 
-装好并重启 DSH 后，左侧侧边栏会出现带图标的「降级」入口，点击即可打开交互式降级窗口：
+重启 DSH 后，左侧侧边栏会出现带图标的「版本控制」入口，点击即可打开交互窗口：
 
-1. 在「选择要回退到的版本」里点击选中一个旧版本（可点「刷新列表」重新获取）。
-2. 点「降级到 …」，在确认弹窗里核对备份、历史索引还原与重启说明后，点「确认降级并重启」。
-3. 「插件兼容扫描」区域可点「扫描并切换不兼容插件」，并直接查看每个插件的兼容结果；「当前状态」区域显示降级任务、备份目录与错误信息。
+1. 在「选择目标版本」里点击选中一个版本：
+   - **可升级**：高于当前版本（最新版带「最新」标记）；
+   - **可降级 / 回退**：低于当前版本（上一版带「上一版」标记）。
+2. 点「升级到 …」或「回退到 …」，在确认弹窗里核对备份、历史数据迁移与重启说明，再点「确认升级并重启」/「确认回退并重启」。
+3. 「插件版本适配」区域可点「扫描并适配插件」，并直接查看每个插件的兼容结果、被升级或被回退到的版本；「当前状态」区域显示版本任务、备份目录与错误信息。
 
 ### 斜杠命令与 Agent 工具
 
-在 DSH 对话框输入：
+在 DSH 对话框中也可使用：
 
 | 命令 | 作用 |
 | --- | --- |
-| `/downgrade list` | 列出低于当前版本的官方发布标签 |
-| `/downgrade 0.3.0-rc.4` | 下载、校验并安装 0.3.0-rc.4，自动备份与迁移历史索引，退出后重新打开 |
-| `/downgrade scan` | 立即按当前版本扫描第三方插件，不兼容的切换到兼容版本 |
-| `/downgrade status` | 查看降级任务、上次扫描报告与备份目录 |
+| `/downgrade list` | 列出可升级的较新版本与可回退的旧版本 |
+| `/downgrade <版本>` / `/upgrade <版本>` | 高于当前版本即升级、低于即回退；自动下载校验、备份、迁移数据并重启 |
+| `/downgrade scan` | 按当前 DSH 版本扫描第三方插件，并把不兼容插件升级或回退到兼容版本 |
+| `/downgrade status` | 查看版本任务、上次插件适配报告与备份目录 |
 | `/downgrade help` | 帮助 |
 
-也可以直接对 Agent 说“把 DSH 降级到 0.3.0-rc.4”，Agent 会调用 `dsh_downgrade` 工具（`list` / `downgrade` / `scan` / `report`）。
+Agent 工具 `dsh_version_control` 暴露同样的能力（`action`：`list` / `apply` / `scan` / `report`）。
 
-### 降级过程
+### 版本切换过程
 
-1. 确认目标版本低于当前版本；已有未完成降级任务时拒绝重复执行。
-2. 下载官方安装包到 `~/.dsh/dsh-downgrade/cache/` 并校验签名与版本。
-3. 备份 `~/.dsh/storages/` 与 profile 的 `package.json`、`pnpm-lock.yaml`、`cordis.patch.yml`、`pnpm-workspace.yaml` 到 `~/.dsh/dsh-downgrade/backups/<时间>-<旧版本>-to-<目标版本>/`。`sessions/` 只追加、不复制也不修改。
-4. 若目标是 0.3.x 且 `workspace.json` 是 v3，则还原为 v2；遇到不认识的版本直接中止，不做猜测。
-5. 写入 `~/.dsh/dsh-downgrade/pending.json`，由独立助手进程等待 DSH 退出后静默运行安装包、核对新版本并重新打开 DSH。
-6. 重新打开后插件检测到待处理任务，自动执行兼容扫描并写入 `~/.dsh/dsh-downgrade/last-report.json`。
+1. 确认目标版本与当前版本不同、且没有未完成的任务。
+2. 下载官方安装包到 `~/.dsh/dsh-version-control/cache/` 并校验签名与版本。
+3. 备份 `~/.dsh/storages/` 与 profile 的 `package.json`、`pnpm-lock.yaml`、`cordis.patch.yml`、`pnpm-workspace.yaml` 到 `~/.dsh/dsh-version-control/backups/<时间>-<旧版本>-to-<目标版本>/`。
+4. **升级方向**：无需预迁移，新版本 DSH 启动时自行升级 workspace 存储。
+   **回退方向**：若目标是 0.3.x 且 `workspace.json` 是 v3，还原为 v2；逐个扫描 `~/.dsh/sessions/` 下的 `.jsonl.zstd` 日志，把目标 0.3.x 不认识且未标记 `ignorable` 的事件标记为 `ignorable: true`，保留原始日志备份并清除对应会话的投影缓存（`session_projcache`），让旧版重新构建。遇到不认识的 workspace 版本直接中止，不做猜测。
+5. 写入 `~/.dsh/dsh-version-control/pending.json`，由独立助手进程等待 DSH 退出后静默运行安装包、核对新版本并重新打开 DSH。
+6. 重新打开后插件检测到待处理任务（或检测到手动降级），自动执行插件适配扫描并写入 `~/.dsh/dsh-version-control/last-report.json`。
 
-### 兼容扫描规则
+### 插件版本适配规则
 
-- 先看 `dsh.compatibility.dshReleases[目标版本]`；`compatible` / `incompatible` 直接生效。
+- 先看 `dsh.compatibility.dshReleases[当前版本]`；`compatible` / `incompatible` 直接生效。
 - 否则看 `dsh.compatibility.dsh`，再否则看 `engines.dsh`（SemVer 范围，按 prerelease 语义判断）。
 - 都没写时检查 `@deepseek-ai/dsh-*` 的 `peerDependencies` 范围。
 - 仍然没有声明时记为 `unknown`，保持原样不自动替换。
-- 对判定为不兼容的插件，从 npm registry 读取全部已发布版本，选出支持目标版本的最高非废弃版本，用 DSH 自带的 pnpm 在该 profile 内执行 `pnpm add <名称>@<版本>`。找不到兼容版本或安装失败会在报告里写明，不会卸载原插件。
+- 对判定为不兼容的插件，从 npm registry 读取全部已发布版本，选出支持当前 DSH 版本的最高非废弃版本：
+  - 比已装版本新 → 升级；
+  - 比已装版本旧 → 回退；
+  - 用 DSH 自带的 pnpm 在该 profile 内执行 `pnpm add <名称>@<版本>`。
+- 找不到兼容版本或安装失败会在报告里写明，不会卸载原插件。
 
 ## 实测范围与限制
 
-- 实测路径：Windows x64，DSH Desktop `0.4.0-alpha.2` → `0.3.0-rc.4`；插件自身在 0.3.0-rc.4 与 0.4.0-alpha.2 上声明兼容。
-- 目前只支持 Windows x64 桌面版的官方版本化安装包；Web / Linux / macOS 上 `/downgrade list` 等命令可用，但降级本身会拒绝执行。
+- 实测路径：Windows x64，DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4`（含历史会话修复与插件适配）。
+- 目前只支持 Windows x64 桌面版的官方版本化安装包；其他平台可查看状态，不能执行版本切换。
 - 自动切换的插件来自 npm registry；本地 tgz / link 安装的插件若需要切换且 npm 上有同名包，会改为 npm 版本。
 - 切换插件版本后需要完整重启 DSH 才会加载新版本；插件会在报告中提示，不会自动再次重启。
-- 安装包未做独立哈希比对，依赖 Authenticode 签名与版本资源；如需固定哈希，请在 [Issues](https://github.com/nfeuism/dsh-downgrade/issues) 提出。
+- 安装包未做独立哈希比对，依赖 Authenticode 签名与版本资源；会话日志兼容处理针对 0.3.x 目标（0.4 新增事件标记为 `ignorable`）。
 
 ## 开发与测试
 
@@ -85,7 +95,7 @@ npm install
 npm test
 ```
 
-测试覆盖：兼容范围判断、兼容版本选择、workspace v3→v2 迁移、app.asar 版本读取、扫描与切换流程（模拟 registry 与安装器）。
+测试覆盖：兼容范围判断、兼容版本选择、可升级/可回退版本分组、workspace v3→v2 迁移、会话日志事件兼容处理与还原、app.asar 版本读取、插件适配扫描与切换流程、本地 HTTP 接口与客户端模块注册。
 
 ## 许可
 

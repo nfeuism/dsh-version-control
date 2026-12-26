@@ -1,8 +1,8 @@
 // DSH client bundle in the module loader's lazy-CJS factory format.
-// The host half lives in index.js / lib/http.js; this file only renders the
-// sidebar entry and the interactive downgrade window.
+// The host half lives in index.js / lib/http.js; this file renders the sidebar
+// entry and the interactive version-control window.
 window.__ModuleLoader__.load({
-  id: "dsh-downgrade",
+  id: "dsh-version-control",
   factory: (require) => {
     var module = { exports: {} };
     var exports = module.exports;
@@ -16,76 +16,89 @@ window.__ModuleLoader__.load({
 
     var STATUS_TEXT = {
       "awaiting-install": "等待 DSH 退出并安装",
-      installed: "安装完成，等待兼容扫描",
-      scanning: "正在扫描插件兼容性",
+      installed: "安装完成，等待插件适配扫描",
+      scanning: "正在扫描并适配插件",
       done: "已完成",
       "install-failed": "安装失败",
-      "scan-failed": "兼容扫描失败",
+      "scan-failed": "插件适配失败",
     };
 
     var CSS = `
-.dshdg-root { box-sizing: border-box; height: 100%; overflow: auto; padding: 24px 28px 40px; color: var(--dsw-alias-label-primary, #1f2328); font-family: inherit; }
-.dshdg-window { max-width: 900px; margin: 0 auto; background: var(--dsw-alias-bg-layer-1, #fff); border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22)); border-radius: 16px; box-shadow: 0 14px 44px rgba(15,23,42,.10); overflow: hidden; }
-.dshdg-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.06)); border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.16)); }
-.dshdg-logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 55%, #7c3aed 100%); box-shadow: 0 4px 12px rgba(79,70,229,.28); flex: 0 0 auto; }
-.dshdg-titles { min-width: 0; flex: 1 1 180px; }
-.dshdg-title { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.3; }
-.dshdg-sub { margin: 2px 0 0; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8c959f); line-height: 1.4; }
-.dshdg-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--dsw-alias-bg-layer-3, rgba(127,127,127,.14)); color: var(--dsw-alias-label-primary, inherit); white-space: nowrap; }
-.dshdg-body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 16px; }
-.dshdg-banner { border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; display: flex; gap: 8px; align-items: flex-start; border: 1px solid transparent; }
-.dshdg-banner svg { flex: 0 0 auto; margin-top: 2px; }
-.dshdg-banner-info { background: rgba(79,70,229,.10); border-color: rgba(79,70,229,.22); }
-.dshdg-banner-ok { background: rgba(16,185,129,.10); border-color: rgba(16,185,129,.24); }
-.dshdg-banner-warn { background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.26); }
-.dshdg-banner-bad { background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.24); }
-.dshdg-card { border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); border-radius: 12px; padding: 16px 16px 18px; background: var(--dsw-alias-bg-layer-1, transparent); }
-.dshdg-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.dshdg-step { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: rgba(79,70,229,.14); color: var(--dsw-alias-label-brand, #4f46e5); flex: 0 0 auto; }
-.dshdg-card-title { margin: 0; font-size: 14px; font-weight: 650; flex: 1 1 auto; }
-.dshdg-hint { margin: 7px 0 12px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
-.dshdg-muted { color: var(--dsw-alias-label-tertiary, #8c959f); font-size: 12px; line-height: 1.5; }
-.dshdg-btn { appearance: none; border: 1px solid transparent; border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .15s, border-color .15s, opacity .15s, transform .05s; white-space: nowrap; }
-.dshdg-btn:active:not(:disabled) { transform: translateY(1px); }
-.dshdg-btn:disabled { opacity: .45; cursor: not-allowed; }
-.dshdg-btn:focus-visible, .dshdg-version:focus-visible { outline: 2px solid var(--dsw-alias-label-brand, #4f46e5); outline-offset: 2px; }
-.dshdg-btn-primary { background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; box-shadow: 0 3px 10px rgba(37,99,235,.28); }
-.dshdg-btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
-.dshdg-btn-secondary { background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10)); color: var(--dsw-alias-label-primary, inherit); border-color: var(--dsw-alias-border-l2, rgba(127,127,127,.22)); }
-.dshdg-btn-secondary:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-3, rgba(127,127,127,.18)); }
-.dshdg-btn-ghost { background: transparent; color: var(--dsw-alias-label-secondary, #57606a); padding: 6px 10px; }
-.dshdg-btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10)); color: var(--dsw-alias-label-primary, inherit); }
-.dshdg-btn-danger { background: #dc2626; color: #fff; box-shadow: 0 3px 10px rgba(220,38,38,.24); }
-.dshdg-versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; max-height: 246px; overflow: auto; padding: 2px; }
-.dshdg-version { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.22)); border-radius: 9px; background: var(--dsw-alias-bg-layer-1, transparent); color: var(--dsw-alias-label-primary, inherit); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
-.dshdg-version:hover:not(:disabled) { border-color: var(--dsw-alias-label-brand, #6366f1); background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08)); }
-.dshdg-version:disabled { opacity: .55; cursor: not-allowed; }
-.dshdg-version.is-selected { border-color: var(--dsw-alias-label-brand, #4f46e5); background: rgba(79,70,229,.10); box-shadow: inset 0 0 0 1px var(--dsw-alias-label-brand, #4f46e5); font-weight: 650; }
-.dshdg-radio { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--dsw-alias-border-l1, #9ca3af); display: inline-grid; place-items: center; flex: 0 0 auto; }
-.dshdg-version.is-selected .dshdg-radio { border-color: var(--dsw-alias-label-brand, #4f46e5); }
-.dshdg-version.is-selected .dshdg-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-label-brand, #4f46e5); }
-.dshdg-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
-.dshdg-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08)); }
-.dshdg-report { margin-top: 12px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); border-radius: 10px; overflow: hidden; }
-.dshdg-report-head { padding: 9px 12px; background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08)); font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.dshdg-entry { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.16)); }
-.dshdg-entry-icon { width: 18px; height: 18px; margin-top: 1px; flex: 0 0 auto; display: grid; place-items: center; }
-.dshdg-entry-main { min-width: 0; flex: 1; }
-.dshdg-entry-name { font-size: 13px; font-weight: 600; word-break: break-word; }
-.dshdg-entry-detail { margin-top: 2px; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-tertiary, #8c959f); word-break: break-word; }
-.dshdg-kv { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
-.dshdg-kv-row { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.55; flex-wrap: wrap; }
-.dshdg-kv-key { flex: 0 0 92px; color: var(--dsw-alias-label-tertiary, #8c959f); }
-.dshdg-kv-val { flex: 1 1 220px; min-width: 0; word-break: break-all; }
-.dshdg-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; animation: dshdg-spin .8s linear infinite; flex: 0 0 auto; }
-@keyframes dshdg-spin { to { transform: rotate(360deg); } }
-.dshdg-overlay { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
-.dshdg-dialog { width: min(500px, 100%); max-height: calc(100vh - 48px); overflow: auto; box-sizing: border-box; background: var(--dsw-alias-bg-layer-1, #fff); color: var(--dsw-alias-label-primary, #111); border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.24)); border-radius: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.28); padding: 22px; }
-.dshdg-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
-.dshdg-dialog p { margin: 0 0 8px; font-size: 13px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
-.dshdg-dialog ul { margin: 8px 0 4px; padding-left: 19px; font-size: 13px; line-height: 1.75; color: var(--dsw-alias-label-secondary, #57606a); }
-.dshdg-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
-@media (max-width: 640px) { .dshdg-root { padding: 12px; } .dshdg-body { padding: 14px; } .dshdg-kv-key { flex-basis: 100%; } }
+.dshvc-root { box-sizing: border-box; height: 100%; overflow: auto; padding: 24px 28px 40px; color: var(--dsw-alias-label-primary, #1f2328); font-family: inherit; }
+.dshvc-window { max-width: 900px; margin: 0 auto; background: var(--dsw-alias-bg-layer-1, #fff); border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22)); border-radius: 16px; box-shadow: 0 14px 44px rgba(15,23,42,.10); overflow: hidden; }
+.dshvc-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.06)); border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.16)); }
+.dshvc-logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 55%, #7c3aed 100%); box-shadow: 0 4px 12px rgba(79,70,229,.28); flex: 0 0 auto; }
+.dshvc-titles { min-width: 0; flex: 1 1 180px; }
+.dshvc-title { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.3; }
+.dshvc-sub { margin: 2px 0 0; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8c959f); line-height: 1.4; }
+.dshvc-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--dsw-alias-bg-layer-3, rgba(127,127,127,.14)); color: var(--dsw-alias-label-primary, inherit); white-space: nowrap; }
+.dshvc-body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+.dshvc-banner { border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; display: flex; gap: 8px; align-items: flex-start; border: 1px solid transparent; }
+.dshvc-banner svg { flex: 0 0 auto; margin-top: 2px; }
+.dshvc-banner-info { background: rgba(79,70,229,.10); border-color: rgba(79,70,229,.22); }
+.dshvc-banner-ok { background: rgba(16,185,129,.10); border-color: rgba(16,185,129,.24); }
+.dshvc-banner-warn { background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.26); }
+.dshvc-banner-bad { background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.24); }
+.dshvc-card { border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); border-radius: 12px; padding: 16px 16px 18px; background: var(--dsw-alias-bg-layer-1, transparent); }
+.dshvc-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dshvc-step { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: rgba(79,70,229,.14); color: var(--dsw-alias-label-brand, #4f46e5); flex: 0 0 auto; }
+.dshvc-card-title { margin: 0; font-size: 14px; font-weight: 650; flex: 1 1 auto; }
+.dshvc-hint { margin: 7px 0 12px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-muted { color: var(--dsw-alias-label-tertiary, #8c959f); font-size: 12px; line-height: 1.5; }
+.dshvc-btn { appearance: none; border: 1px solid transparent; border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .15s, border-color .15s, opacity .15s, transform .05s; white-space: nowrap; }
+.dshvc-btn:active:not(:disabled) { transform: translateY(1px); }
+.dshvc-btn:disabled { opacity: .45; cursor: not-allowed; }
+.dshvc-btn:focus-visible, .dshvc-version:focus-visible { outline: 2px solid var(--dsw-alias-label-brand, #4f46e5); outline-offset: 2px; }
+.dshvc-btn-primary { background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; box-shadow: 0 3px 10px rgba(37,99,235,.28); }
+.dshvc-btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.dshvc-btn-upgrade { background: linear-gradient(135deg, #059669, #2563eb); color: #fff; box-shadow: 0 3px 10px rgba(5,150,105,.28); }
+.dshvc-btn-upgrade:hover:not(:disabled) { filter: brightness(1.06); }
+.dshvc-btn-secondary { background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10)); color: var(--dsw-alias-label-primary, inherit); border-color: var(--dsw-alias-border-l2, rgba(127,127,127,.22)); }
+.dshvc-btn-secondary:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-3, rgba(127,127,127,.18)); }
+.dshvc-btn-ghost { background: transparent; color: var(--dsw-alias-label-secondary, #57606a); padding: 6px 10px; }
+.dshvc-btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10)); color: var(--dsw-alias-label-primary, inherit); }
+.dshvc-btn-danger { background: #dc2626; color: #fff; box-shadow: 0 3px 10px rgba(220,38,38,.24); }
+.dshvc-group { margin-bottom: 12px; }
+.dshvc-group:last-of-type { margin-bottom: 0; }
+.dshvc-group-title { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-group-title .up { color: #059669; }
+.dshvc-group-title .down { color: #d97706; }
+.dshvc-versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; max-height: 192px; overflow: auto; padding: 2px; }
+.dshvc-version { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.22)); border-radius: 9px; background: var(--dsw-alias-bg-layer-1, transparent); color: var(--dsw-alias-label-primary, inherit); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.dshvc-version:hover:not(:disabled) { border-color: var(--dsw-alias-label-brand, #6366f1); background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08)); }
+.dshvc-version:disabled { opacity: .55; cursor: not-allowed; }
+.dshvc-version.is-selected { border-color: var(--dsw-alias-label-brand, #4f46e5); background: rgba(79,70,229,.10); box-shadow: inset 0 0 0 1px var(--dsw-alias-label-brand, #4f46e5); font-weight: 650; }
+.dshvc-version.is-upgrade.is-selected { border-color: #059669; box-shadow: inset 0 0 0 1px #059669; background: rgba(5,150,105,.10); }
+.dshvc-radio { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--dsw-alias-border-l1, #9ca3af); display: inline-grid; place-items: center; flex: 0 0 auto; }
+.dshvc-version.is-selected .dshvc-radio { border-color: var(--dsw-alias-label-brand, #4f46e5); }
+.dshvc-version.is-upgrade.is-selected .dshvc-radio { border-color: #059669; }
+.dshvc-version.is-selected .dshvc-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-label-brand, #4f46e5); }
+.dshvc-version.is-upgrade.is-selected .dshvc-radio::after { background: #059669; }
+.dshvc-tag { margin-left: auto; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 650; line-height: 1.5; background: rgba(5,150,105,.14); color: #047857; white-space: nowrap; }
+.dshvc-tag.down { background: rgba(217,119,6,.14); color: #b45309; }
+.dshvc-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.dshvc-selected-hint { font-size: 12.5px; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08)); }
+.dshvc-report { margin-top: 12px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); border-radius: 10px; overflow: hidden; }
+.dshvc-report-head { padding: 9px 12px; background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08)); font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dshvc-entry { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.16)); }
+.dshvc-entry-icon { width: 18px; height: 18px; margin-top: 1px; flex: 0 0 auto; display: grid; place-items: center; }
+.dshvc-entry-main { min-width: 0; flex: 1; }
+.dshvc-entry-name { font-size: 13px; font-weight: 600; word-break: break-word; }
+.dshvc-entry-detail { margin-top: 2px; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-tertiary, #8c959f); word-break: break-word; }
+.dshvc-kv { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.dshvc-kv-row { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.55; flex-wrap: wrap; }
+.dshvc-kv-key { flex: 0 0 92px; color: var(--dsw-alias-label-tertiary, #8c959f); }
+.dshvc-kv-val { flex: 1 1 220px; min-width: 0; word-break: break-all; }
+.dshvc-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; animation: dshvc-spin .8s linear infinite; flex: 0 0 auto; }
+@keyframes dshvc-spin { to { transform: rotate(360deg); } }
+.dshvc-overlay { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+.dshvc-dialog { width: min(500px, 100%); max-height: calc(100vh - 48px); overflow: auto; box-sizing: border-box; background: var(--dsw-alias-bg-layer-1, #fff); color: var(--dsw-alias-label-primary, #111); border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.24)); border-radius: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.28); padding: 22px; }
+.dshvc-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
+.dshvc-dialog p { margin: 0 0 8px; font-size: 13px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-dialog ul { margin: 8px 0 4px; padding-left: 19px; font-size: 13px; line-height: 1.75; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+@media (max-width: 640px) { .dshvc-root { padding: 12px; } .dshvc-body { padding: 14px; } .dshvc-kv-key { flex-basis: 100%; } }
 `;
 
     function apiUrl(path) {
@@ -126,14 +139,27 @@ window.__ModuleLoader__.load({
       return date.toLocaleString("zh-CN", { hour12: false });
     }
 
-    function DowngradeIcon(props) {
+    function VersionControlIcon(props) {
       var size = (props && props.size) || 16;
       return h(
         "svg",
         { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false },
-        h("path", { d: "M12 4v10.5" }),
-        h("path", { d: "M7.6 10.4 12 14.8l4.4-4.4" }),
-        h("path", { d: "M5 19.5h14" })
+        h("path", { d: "M8.5 4.5v12" }),
+        h("path", { d: "M5.2 8 8.5 4.5 11.8 8" }),
+        h("path", { d: "M15.5 19.5v-12" }),
+        h("path", { d: "M12.2 16 15.5 19.5 18.8 16" })
+      );
+    }
+
+    function MoveIcon(props) {
+      var size = (props && props.size) || 15;
+      var upgrade = props && props.direction === "upgrade";
+      return h(
+        "svg",
+        { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false },
+        upgrade ? h("path", { d: "M12 19V5" }) : h("path", { d: "M12 5v14" }),
+        upgrade ? h("path", { d: "M6 11l6-6 6 6" }) : h("path", { d: "M6 13l6 6 6-6" }),
+        upgrade ? h("path", { d: "M5 21h14" }) : h("path", { d: "M5 21h14" })
       );
     }
 
@@ -150,59 +176,81 @@ window.__ModuleLoader__.load({
     }
 
     function Spinner() {
-      return h("span", { className: "dshdg-spinner", "aria-hidden": true });
+      return h("span", { className: "dshvc-spinner", "aria-hidden": true });
     }
 
     function Banner(props) {
-      return h("div", { className: "dshdg-banner dshdg-banner-" + (props.tone || "info"), role: props.tone === "bad" ? "alert" : "status" },
+      return h("div", { className: "dshvc-banner dshvc-banner-" + (props.tone || "info"), role: props.tone === "bad" ? "alert" : "status" },
         h(StatusGlyph, { tone: props.tone || "info" }),
         h("span", null, props.children)
       );
     }
 
+    function VersionGroup(props) {
+      var direction = props.direction;
+      var list = props.versions;
+      if (!list || list.length === 0) return null;
+      return h("div", { className: "dshvc-group" },
+        h("h3", { className: "dshvc-group-title" },
+          h("span", { className: direction === "upgrade" ? "up" : "down" }, direction === "upgrade" ? "↑" : "↓"),
+          direction === "upgrade" ? "可升级（高于当前版本）" : "可降级 / 回退（低于当前版本）",
+          h("span", { className: "dshvc-muted" }, "（" + list.length + " 个）")
+        ),
+        h("div", { className: "dshvc-versions", role: "radiogroup", "aria-label": direction === "upgrade" ? "可升级版本" : "可回退版本" },
+          list.map(function (version, index) {
+            var isSelected = props.selected === version;
+            return h("button", {
+              key: version,
+              type: "button",
+              role: "radio",
+              "aria-checked": isSelected ? "true" : "false",
+              className: "dshvc-version" + (direction === "upgrade" ? " is-upgrade" : "") + (isSelected ? " is-selected" : ""),
+              onClick: function () { props.onSelect(version); },
+              disabled: props.disabled
+            },
+              h("span", { className: "dshvc-radio", "aria-hidden": true }),
+              h("span", null, version),
+              direction === "upgrade" && index === 0 ? h("span", { className: "dshvc-tag" }, "最新") : null,
+              direction === "downgrade" && index === 0 ? h("span", { className: "dshvc-tag down" }, "上一版") : null
+            );
+          })
+        )
+      );
+    }
+
     function VersionPicker(props) {
-      var versions = props.versions;
+      var upgrades = props.upgrades || [];
+      var downgrades = props.downgrades || [];
+      var selected = props.selected;
+      var direction = upgrades.indexOf(selected) !== -1 ? "upgrade" : "downgrade";
+      var empty = upgrades.length === 0 && downgrades.length === 0;
       var loading = props.loading;
       var error = props.error;
-      var selected = props.selected;
       var disabled = props.disabled;
-      return h("section", { className: "dshdg-card", "aria-labelledby": "dshdg-versions-title" },
-        h("div", { className: "dshdg-card-head" },
-          h("span", { className: "dshdg-step", "aria-hidden": true }, "1"),
-          h("h2", { className: "dshdg-card-title", id: "dshdg-versions-title" }, "选择要回退到的版本"),
-          h("button", { type: "button", className: "dshdg-btn dshdg-btn-ghost", onClick: props.onReload, disabled: disabled || loading }, loading ? h(React.Fragment, null, h(Spinner), "加载中…") : "刷新列表")
+      return h("section", { className: "dshvc-card", "aria-labelledby": "dshvc-versions-title" },
+        h("div", { className: "dshvc-card-head" },
+          h("span", { className: "dshvc-step", "aria-hidden": true }, "1"),
+          h("h2", { className: "dshvc-card-title", id: "dshvc-versions-title" }, "选择目标版本"),
+          h("button", { type: "button", className: "dshvc-btn dshvc-btn-ghost", onClick: props.onReload, disabled: disabled || loading }, loading ? h(React.Fragment, null, h(Spinner), "加载中…") : "刷新列表")
         ),
-        h("p", { className: "dshdg-hint" }, "下面只列出低于当前版本的官方发布标签。点击一个版本即可选中；下载安装前还会校验 DeepSeek 签名和版本号。"),
+        h("p", { className: "dshvc-hint" }, "点击选择任意官方版本：比当前版本更高即为升级，更低即为回退。下载安装前会校验 DeepSeek 官方签名和目标版本号。"),
         error ? h(Banner, { tone: "warn" }, error) : null,
-        loading && versions.length === 0
-          ? h("p", { className: "dshdg-muted" }, h(Spinner), " 正在获取版本列表…")
-          : versions.length === 0
-            ? h("p", { className: "dshdg-muted" }, "没有找到更旧的版本。")
-            : h("div", { className: "dshdg-versions", role: "radiogroup", "aria-label": "可回退的旧版本" },
-                versions.map(function (version) {
-                  var isSelected = selected === version;
-                  return h("button", {
-                    key: version,
-                    type: "button",
-                    role: "radio",
-                    "aria-checked": isSelected ? "true" : "false",
-                    className: "dshdg-version" + (isSelected ? " is-selected" : ""),
-                    onClick: function () { props.onSelect(version); },
-                    disabled: disabled
-                  },
-                    h("span", { className: "dshdg-radio", "aria-hidden": true }),
-                    h("span", null, version)
-                  );
-                })
+        loading && upgrades.length === 0 && downgrades.length === 0
+          ? h("p", { className: "dshvc-muted" }, h(Spinner), " 正在获取官方版本列表…")
+          : empty
+            ? h("p", { className: "dshvc-muted" }, "没有找到其他官方版本。")
+            : h("div", null,
+                h(VersionGroup, { direction: "upgrade", versions: upgrades, selected: selected, onSelect: props.onSelect, disabled: disabled }),
+                h(VersionGroup, { direction: "downgrade", versions: downgrades, selected: selected, onSelect: props.onSelect, disabled: disabled })
               ),
-        h("div", { className: "dshdg-actions" },
-          h("button", { type: "button", className: "dshdg-btn dshdg-btn-primary", onClick: props.onDowngrade, disabled: disabled || !selected },
-            h(DowngradeIcon, { size: 15 }),
-            props.installing ? "正在退出并安装…" : (selected ? ("降级到 " + selected) : "先选择一个版本")
+        h("div", { className: "dshvc-actions" },
+          h("button", { type: "button", className: "dshvc-btn " + (direction === "upgrade" ? "dshvc-btn-upgrade" : "dshvc-btn-primary"), onClick: props.onApply, disabled: disabled || !selected },
+            h(MoveIcon, { direction: direction }),
+            props.installing ? (direction === "upgrade" ? "正在退出并升级…" : "正在退出并回退…") : (selected ? ((direction === "upgrade" ? "升级到 " : "回退到 ") + selected) : "先选择一个版本")
           ),
-          selected ? h("span", { className: "dshdg-selected-hint" }, "已选择：" + selected) : h("span", { className: "dshdg-selected-hint" }, "选中版本后点击左侧按钮")
+          selected ? h("span", { className: "dshvc-selected-hint" }, "目标：" + selected + "（" + (direction === "upgrade" ? "升级" : "回退") + "）") : h("span", { className: "dshvc-selected-hint" }, "选中版本后点击左侧按钮")
         ),
-        h("p", { className: "dshdg-note" }, "降级前会自动备份 storages、会话日志与 profile 配置，并把 0.4 的 workspace.json 还原为 0.3 可读的 v2；0.4 新增的会话事件会被标记为 ignorable，避免旧版拒绝加载历史会话。随后 DSH 退出并静默安装官方旧版本，完成后自动重新打开。")
+        h("p", { className: "dshvc-note" }, "切换前会自动备份 storages、会话日志与 profile 配置到 ~/.dsh/dsh-version-control/backups/。回退到 0.3.x 时会自动把 workspace.json 还原为 v2，并把 0.4 新增的会话事件标记为 ignorable，避免旧版拒绝加载历史会话；升级时由新版本自行升级 workspace 存储。")
       );
     }
 
@@ -214,7 +262,10 @@ window.__ModuleLoader__.load({
     }
 
     function entryDetail(entry) {
-      if (entry.action === "installed") return "不兼容（" + entry.detail + "）→ 已安装 " + entry.name + "@" + entry.installedVersion + "（" + (entry.afterStatus || "unknown") + "）";
+      if (entry.action === "installed") {
+        var moveText = entry.switchType === "upgrade" ? "已升级到" : "已回退到";
+        return "不兼容（" + entry.detail + "）→ " + moveText + " " + entry.name + "@" + entry.installedVersion + "（" + (entry.afterStatus || "unknown") + "）";
+      }
       if (entry.action === "not-found") return "不兼容（" + entry.detail + "）→ " + entry.note;
       if (entry.action === "install-failed") return "不兼容（" + entry.detail + "）→ 安装 " + entry.targetVersion + " 失败：" + entry.error;
       if (entry.action === "skipped") return entry.detail;
@@ -226,32 +277,33 @@ window.__ModuleLoader__.load({
       var report = props.report;
       var disabled = props.disabled;
       var scanning = props.scanning;
-      var installedCount = report ? (report.entries || []).filter(function (entry) { return entry.action === "installed"; }).length : 0;
-      return h("section", { className: "dshdg-card", "aria-labelledby": "dshdg-scan-title" },
-        h("div", { className: "dshdg-card-head" },
-          h("span", { className: "dshdg-step", "aria-hidden": true }, "2"),
-          h("h2", { className: "dshdg-card-title", id: "dshdg-scan-title" }, "插件兼容扫描"),
-          h("button", { type: "button", className: "dshdg-btn dshdg-btn-secondary", onClick: props.onScan, disabled: disabled },
-            scanning ? h(React.Fragment, null, h(Spinner), "扫描中…") : "扫描并切换不兼容插件"
+      var entries = report ? (report.entries || []) : [];
+      var installedCount = entries.filter(function (entry) { return entry.action === "installed"; }).length;
+      return h("section", { className: "dshvc-card", "aria-labelledby": "dshvc-scan-title" },
+        h("div", { className: "dshvc-card-head" },
+          h("span", { className: "dshvc-step", "aria-hidden": true }, "2"),
+          h("h2", { className: "dshvc-card-title", id: "dshvc-scan-title" }, "插件版本适配"),
+          h("button", { type: "button", className: "dshvc-btn dshvc-btn-secondary", onClick: props.onScan, disabled: disabled },
+            scanning ? h(React.Fragment, null, h(Spinner), "扫描中…") : "扫描并适配插件"
           )
         ),
-        h("p", { className: "dshdg-hint" }, "按当前 DSH 版本检查已安装的第三方插件；不兼容的插件会从 npm 安装支持当前版本的最新兼容版本。未声明兼容信息的插件保持原样。"),
+        h("p", { className: "dshvc-hint" }, "自动识别已安装插件是否兼容当前 DSH 版本：兼容的保持原样；不兼容的会从 npm 自动升级或回退到支持当前版本的最新兼容版本。"),
         !report
-          ? h("p", { className: "dshdg-muted" }, "还没有扫描报告，点击右上角按钮运行一次扫描。")
-          : h("div", { className: "dshdg-report" },
-              h("div", { className: "dshdg-report-head" },
-                h("span", null, "目标版本 " + report.targetVersion),
+          ? h("p", { className: "dshvc-muted" }, "还没有适配报告，点击右上角按钮运行一次扫描。")
+          : h("div", { className: "dshvc-report" },
+              h("div", { className: "dshvc-report-head" },
+                h("span", null, "目标 DSH " + report.targetVersion),
                 h("span", null, (installedCount > 0 ? "已切换 " + installedCount + " 个插件" : "没有需要切换的插件") + " · " + fmtTime(report.scannedAt))
               ),
-              (report.entries || []).map(function (entry) {
+              entries.map(function (entry) {
                 var version = entry.action === "installed"
                   ? entry.previousVersion + " → " + entry.installedVersion
                   : (entry.installedVersion || entry.previousVersion || "");
-                return h("div", { className: "dshdg-entry", key: entry.name },
-                  h("span", { className: "dshdg-entry-icon" }, h(StatusGlyph, { tone: entryTone(entry) })),
-                  h("div", { className: "dshdg-entry-main" },
-                    h("div", { className: "dshdg-entry-name" }, entry.name + (version ? "  " + version : "")),
-                    h("div", { className: "dshdg-entry-detail" }, entryDetail(entry))
+                return h("div", { className: "dshvc-entry", key: entry.name },
+                  h("span", { className: "dshvc-entry-icon" }, h(StatusGlyph, { tone: entryTone(entry) })),
+                  h("div", { className: "dshvc-entry-main" },
+                    h("div", { className: "dshvc-entry-name" }, entry.name + (version ? "  " + version : "")),
+                    h("div", { className: "dshvc-entry-detail" }, entryDetail(entry))
                   )
                 );
               })
@@ -265,51 +317,65 @@ window.__ModuleLoader__.load({
     function StatusPanel(props) {
       var pending = props.pending;
       var state = props.state || {};
-      return h("section", { className: "dshdg-card", "aria-labelledby": "dshdg-status-title" },
-        h("div", { className: "dshdg-card-head" },
-          h("span", { className: "dshdg-step", "aria-hidden": true }, "3"),
-          h("h2", { className: "dshdg-card-title", id: "dshdg-status-title" }, "当前状态")
+      var direction = pending && pending.direction === "upgrade" ? "升级" : "回退";
+      return h("section", { className: "dshvc-card", "aria-labelledby": "dshvc-status-title" },
+        h("div", { className: "dshvc-card-head" },
+          h("span", { className: "dshvc-step", "aria-hidden": true }, "3"),
+          h("h2", { className: "dshvc-card-title", id: "dshvc-status-title" }, "当前状态")
         ),
         !pending
-          ? h("p", { className: "dshdg-hint", style: { marginBottom: 0 } }, "没有进行中的降级任务。上次记录版本：" + (state.lastSeenVersion || "暂无"))
-          : h("div", { className: "dshdg-kv" },
-              h("div", { className: "dshdg-kv-row" }, h("span", { className: "dshdg-kv-key" }, "任务状态"), h("span", { className: "dshdg-kv-val" }, (STATUS_TEXT[pending.status] || pending.status || "未知") + (pending.fromVersion && pending.targetVersion ? "（" + pending.fromVersion + " → " + pending.targetVersion + "）" : ""))),
-              pending.finishedAt ? h("div", { className: "dshdg-kv-row" }, h("span", { className: "dshdg-kv-key" }, "完成时间"), h("span", { className: "dshdg-kv-val" }, fmtTime(pending.finishedAt))) : null,
-              pending.backupDir ? h("div", { className: "dshdg-kv-row" }, h("span", { className: "dshdg-kv-key" }, "备份目录"), h("span", { className: "dshdg-kv-val" }, pending.backupDir)) : null,
-              pending.error ? h("div", { className: "dshdg-kv-row" }, h("span", { className: "dshdg-kv-key" }, "错误"), h("span", { className: "dshdg-kv-val" }, pending.error)) : null,
-              pending.scanError ? h("div", { className: "dshdg-kv-row" }, h("span", { className: "dshdg-kv-key" }, "扫描错误"), h("span", { className: "dshdg-kv-val" }, pending.scanError)) : null
+          ? h("p", { className: "dshvc-hint", style: { marginBottom: 0 } }, "没有进行中的版本任务。上次记录版本：" + (state.lastSeenVersion || "暂无"))
+          : h("div", { className: "dshvc-kv" },
+              h("div", { className: "dshvc-kv-row" }, h("span", { className: "dshvc-kv-key" }, direction + "任务"), h("span", { className: "dshvc-kv-val" }, (STATUS_TEXT[pending.status] || pending.status || "未知") + (pending.fromVersion && pending.targetVersion ? "（" + pending.fromVersion + " → " + pending.targetVersion + "）" : ""))),
+              pending.finishedAt ? h("div", { className: "dshvc-kv-row" }, h("span", { className: "dshvc-kv-key" }, "完成时间"), h("span", { className: "dshvc-kv-val" }, fmtTime(pending.finishedAt))) : null,
+              pending.backupDir ? h("div", { className: "dshvc-kv-row" }, h("span", { className: "dshvc-kv-key" }, "备份目录"), h("span", { className: "dshvc-kv-val" }, pending.backupDir)) : null,
+              pending.error ? h("div", { className: "dshvc-kv-row" }, h("span", { className: "dshvc-kv-key" }, "错误"), h("span", { className: "dshvc-kv-val" }, pending.error)) : null,
+              pending.scanError ? h("div", { className: "dshvc-kv-row" }, h("span", { className: "dshvc-kv-key" }, "扫描错误"), h("span", { className: "dshvc-kv-val" }, pending.scanError)) : null
             )
       );
     }
 
     function ConfirmDialog(props) {
-      return h("div", { className: "dshdg-overlay", role: "presentation" },
-        h("div", { className: "dshdg-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dshdg-confirm-title" },
-          h("h2", { id: "dshdg-confirm-title" }, "确认降级到 " + props.version + "？"),
+      var upgrade = props.direction === "upgrade";
+      var items = upgrade
+        ? [
+            "备份 storages、会话日志与 profile 配置到 ~/.dsh/dsh-version-control/backups/",
+            "下载并校验 DeepSeek 官方安装包（签名 + 版本号）",
+            "静默安装 " + props.version + " 并重新打开 DSH",
+            "新版本首次启动时自行升级 workspace 存储",
+            "重新打开后自动扫描其他插件，并把不兼容插件升级或回退到兼容版本",
+          ]
+        : [
+            "备份 storages、会话日志与 profile 配置到 ~/.dsh/dsh-version-control/backups/",
+            "把 workspace.json 从 v3 还原为 v2，保留历史会话索引",
+            "把 0.4 新增的会话事件标记为 ignorable，让 0.3 能加载历史会话",
+            "下载并校验 DeepSeek 官方安装包（签名 + 版本号）",
+            "静默安装 " + props.version + " 并重新打开 DSH",
+            "重新打开后自动扫描其他插件，并把不兼容插件升级或回退到兼容版本",
+          ];
+      return h("div", { className: "dshvc-overlay", role: "presentation" },
+        h("div", { className: "dshvc-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dshvc-confirm-title" },
+          h("h2", { id: "dshvc-confirm-title" }, (upgrade ? "确认升级到 " : "确认回退到 ") + props.version + "？"),
           h("p", null, "此操作会退出并重启 DSH，请先保存手头正在处理的内容。"),
-          h("ul", null,
-            h("li", null, "备份 storages、会话日志与 profile 配置到 ~/.dsh/dsh-downgrade/backups/"),
-            h("li", null, "把 workspace.json 从 v3 还原为 v2，保留历史会话索引"),
-            h("li", null, "把 0.4 新增的会话事件标记为 ignorable，让 0.3 能加载历史会话"),
-            h("li", null, "下载并校验 DeepSeek 官方安装包（签名 + 版本号）"),
-            h("li", null, "静默安装 " + props.version + " 并重新打开 DSH"),
-            h("li", null, "重新打开后自动扫描其他插件，并切换不兼容的版本")
-          ),
-          h("div", { className: "dshdg-dialog-actions" },
-            h("button", { type: "button", className: "dshdg-btn dshdg-btn-secondary", onClick: props.onCancel, disabled: props.busy }, "取消"),
-            h("button", { type: "button", className: "dshdg-btn dshdg-btn-danger", onClick: props.onConfirm, disabled: props.busy }, h(DowngradeIcon, { size: 15 }), "确认降级并重启")
+          h("ul", null, items.map(function (item) { return h("li", { key: item }, item); })),
+          h("div", { className: "dshvc-dialog-actions" },
+            h("button", { type: "button", className: "dshvc-btn dshvc-btn-secondary", onClick: props.onCancel, disabled: props.busy }, "取消"),
+            h("button", { type: "button", className: "dshvc-btn " + (upgrade ? "dshvc-btn-upgrade" : "dshvc-btn-danger"), onClick: props.onConfirm, disabled: props.busy },
+              h(MoveIcon, { direction: upgrade ? "upgrade" : "downgrade" }),
+              upgrade ? "确认升级并重启" : "确认回退并重启"
+            )
           )
         )
       );
     }
 
-    function DowngradePage() {
+    function VersionControlPage() {
       var stateHook = useState(null);
       var data = stateHook[0];
       var setData = stateHook[1];
-      var versionsHook = useState([]);
-      var versions = versionsHook[0];
-      var setVersions = versionsHook[1];
+      var versionsHook = useState({ upgrades: [], downgrades: [] });
+      var versionLists = versionsHook[0];
+      var setVersionLists = versionsHook[1];
       var selectedHook = useState("");
       var selected = selectedHook[0];
       var setSelected = selectedHook[1];
@@ -337,7 +403,7 @@ window.__ModuleLoader__.load({
 
       var refresh = useCallback(async function () {
         try {
-          var state = await api("/dsh-downgrade/state");
+          var state = await api("/dsh-version/state");
           setData(state);
           if (state.report) setScanReport(state.report);
         } catch (fetchError) {
@@ -349,19 +415,21 @@ window.__ModuleLoader__.load({
         setLoadingVersions(true);
         setVersionsError("");
         try {
-          var result = await api("/dsh-downgrade/versions");
-          setVersions(result.versions || []);
+          var result = await api("/dsh-version/versions");
+          var next = { upgrades: result.upgrades || [], downgrades: result.downgrades || [] };
+          setVersionLists(next);
+          if (selected && next.upgrades.indexOf(selected) === -1 && next.downgrades.indexOf(selected) === -1) setSelected("");
         } catch (fetchError) {
           setVersionsError("获取版本列表失败：" + (fetchError && fetchError.message ? fetchError.message : fetchError));
         } finally {
           setLoadingVersions(false);
         }
-      }, []);
+      }, [selected]);
 
       useEffect(function () {
         refresh();
         loadVersions();
-      }, [refresh, loadVersions]);
+      }, []);
 
       useEffect(function () {
         function onFocus() { refresh(); }
@@ -374,6 +442,10 @@ window.__ModuleLoader__.load({
       var busyAny = busy !== "";
       var pending = data && data.pending ? data.pending : null;
       var report = scanReport || (data && data.report) || null;
+      var upgrades = versionLists.upgrades || [];
+      var downgrades = versionLists.downgrades || [];
+      var selectedDirection = upgrades.indexOf(selected) !== -1 ? "upgrade" : "downgrade";
+      var directionText = selectedDirection === "upgrade" ? "升级" : "回退";
 
       var onReload = function () {
         setError("");
@@ -386,61 +458,65 @@ window.__ModuleLoader__.load({
         setError("");
         setNotice("");
         try {
-          var result = await api("/dsh-downgrade/scan", { method: "POST", body: "{}" });
+          var result = await api("/dsh-version/scan", { method: "POST", body: "{}" });
           setScanReport(result.report);
           var changed = (result.report.entries || []).filter(function (entry) { return entry.action === "installed"; });
           setNotice(changed.length > 0 ? "扫描完成：已切换 " + changed.length + " 个不兼容插件，请完整重启 DSH 以加载新版本。" : "扫描完成：没有发现需要切换的插件。");
           refresh();
         } catch (scanError) {
-          setError("兼容扫描失败：" + (scanError && scanError.message ? scanError.message : scanError));
+          setError("插件适配失败：" + (scanError && scanError.message ? scanError.message : scanError));
         } finally {
           setBusy("");
         }
       };
 
-      var askDowngrade = function () {
+      var askApply = function () {
         if (!selected || busyAny || !supported) return;
         setConfirming(true);
       };
 
-      var confirmDowngrade = async function () {
+      var confirmApply = async function () {
         var target = selected;
+        var direction = upgrades.indexOf(target) !== -1 ? "upgrade" : "downgrade";
         setConfirming(false);
         setBusy("downgrade");
         setError("");
         setNotice("正在下载并校验官方安装包，请稍候…");
         try {
-          var result = await api("/dsh-downgrade/downgrade", { method: "POST", body: JSON.stringify({ version: target }) });
+          var result = await api("/dsh-version/apply", { method: "POST", body: JSON.stringify({ version: target }) });
+          var text = direction === "upgrade" ? "升级" : "回退";
+          var extra = result.migratedSessions > 0 ? "，已兼容处理 " + result.migratedSessions + " 个会话日志" : "";
           setBusy("installing");
-          setNotice("已开始从 " + result.fromVersion + " 降级到 " + result.targetVersion + (result.migratedSessions > 0 ? "，已兼容处理 " + result.migratedSessions + " 个会话日志" : "") + "。DSH 将在约 3 秒后退出并安装，完成后自动重新打开。");
+          setNotice("已开始从 " + result.fromVersion + " " + text + "到 " + result.targetVersion + extra + "。DSH 将在约 3 秒后退出并安装，完成后自动重新打开。");
         } catch (downgradeError) {
           setBusy("");
           setNotice("");
-          setError("降级失败：" + (downgradeError && downgradeError.message ? downgradeError.message : downgradeError));
+          setError(directionText + "失败：" + (downgradeError && downgradeError.message ? downgradeError.message : downgradeError));
         }
       };
 
       var current = data && data.currentVersion ? data.currentVersion : "…";
 
-      return h("div", { className: "dshdg-root" },
+      return h("div", { className: "dshvc-root" },
         h("style", null, CSS),
-        h("div", { className: "dshdg-window" },
-          h("div", { className: "dshdg-bar" },
-            h("div", { className: "dshdg-logo", "aria-hidden": true }, h(DowngradeIcon, { size: 21 })),
-            h("div", { className: "dshdg-titles" },
-              h("h1", { className: "dshdg-title" }, "DSH 降级"),
-              h("p", { className: "dshdg-sub" }, "鼠标点选即可回退版本 · 自动保护历史会话索引 · 自动适配插件")
+        h("div", { className: "dshvc-window" },
+          h("div", { className: "dshvc-bar" },
+            h("div", { className: "dshvc-logo", "aria-hidden": true }, h(VersionControlIcon, { size: 21 })),
+            h("div", { className: "dshvc-titles" },
+              h("h1", { className: "dshvc-title" }, "DSH 版本控制"),
+              h("p", { className: "dshvc-sub" }, "鼠标点选升级或回退 · 自动保护历史会话 · 自动适配插件版本")
             ),
-            h("span", { className: "dshdg-pill" }, current === "…" ? "读取版本中…" : "当前 " + current),
-            h("button", { type: "button", className: "dshdg-btn dshdg-btn-ghost", onClick: onReload, disabled: busyAny, title: "刷新状态" }, "刷新")
+            h("span", { className: "dshvc-pill" }, current === "…" ? "读取版本中…" : "当前 " + current),
+            h("button", { type: "button", className: "dshvc-btn dshvc-btn-ghost", onClick: onReload, disabled: busyAny, title: "刷新状态和版本列表" }, "刷新")
           ),
-          h("div", { className: "dshdg-body" },
+          h("div", { className: "dshvc-body" },
             data === null ? h(Banner, { tone: "info" }, h(Spinner), " 正在加载…") : null,
-            !supported ? h(Banner, { tone: "warn" }, "当前环境不是受支持的 Windows x64 桌面版，只能查看状态，不能执行降级。") : null,
+            !supported ? h(Banner, { tone: "warn" }, "当前环境不是受支持的 Windows x64 桌面版，只能查看状态，不能执行版本切换。") : null,
             error ? h(Banner, { tone: "bad" }, error) : null,
             notice ? h(Banner, { tone: installing ? "info" : "ok" }, notice) : null,
             h(VersionPicker, {
-              versions: versions,
+              upgrades: upgrades,
+              downgrades: downgrades,
               loading: loadingVersions,
               error: versionsError,
               selected: selected,
@@ -448,7 +524,7 @@ window.__ModuleLoader__.load({
               installing: installing,
               onReload: onReload,
               onSelect: function (version) { setSelected(version); setError(""); },
-              onDowngrade: askDowngrade
+              onApply: askApply
             }),
             h(ScanPanel, {
               report: report,
@@ -457,24 +533,24 @@ window.__ModuleLoader__.load({
               onScan: runScan
             }),
             h(StatusPanel, { pending: pending, state: data && data.state ? data.state : {} }),
-            h("p", { className: "dshdg-muted", style: { margin: 0 } }, "也可以在对话框中输入 /downgrade 或让 Agent 调用 dsh_downgrade 工具。安装包来源：download.deepseek.com；仅支持 Windows x64 桌面版。")
+            h("p", { className: "dshvc-muted", style: { margin: 0 } }, "也可以在对话框中输入 /downgrade（或 /upgrade）或用 Agent 调用 dsh_version_control 工具。安装包来源：download.deepseek.com；仅支持 Windows x64 桌面版。")
           )
         ),
-        confirming ? h(ConfirmDialog, { version: selected, onCancel: function () { setConfirming(false); }, onConfirm: confirmDowngrade, busy: installing }) : null
+        confirming ? h(ConfirmDialog, { version: selected, direction: selectedDirection, onCancel: function () { setConfirming(false); }, onConfirm: confirmApply, busy: installing }) : null
       );
     }
 
     function apply(ctx) {
       ctx.slots.inject("sidebar.panellist", function () {
         return ctx.slots.register(
-          { name: "sidebar.panellist", id: "dsh-downgrade", order: 35, label: "降级" },
-          DowngradeIcon
+          { name: "sidebar.panellist", id: "dsh-version-control", order: 35, label: "版本控制" },
+          VersionControlIcon
         );
       });
       ctx.slots.inject("main", function () {
         return ctx.slots.register(
-          { name: "main", key: "dsh-downgrade" },
-          DowngradePage
+          { name: "main", key: "dsh-version-control" },
+          VersionControlPage
         );
       });
     }

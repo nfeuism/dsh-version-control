@@ -1,7 +1,7 @@
 {
-  "name": "dsh-downgrade",
-  "version": "0.1.0",
-  "description": "DeepSeek Harness desktop downgrade plugin: roll the Windows desktop app back to an official previous version, keep the session history index readable, and switch installed plugins that do not support the target version to compatible releases.",
+  "name": "dsh-version-control",
+  "version": "0.2.0",
+  "description": "DeepSeek Harness desktop version control plugin: upgrade or roll back the Windows desktop app between official versions, keep session history readable across the change, and automatically switch installed plugins that do not support the resulting version to compatible releases.",
   "type": "module",
   "main": "index.js",
   "icon": "./assets/icon.png",
@@ -26,9 +26,10 @@
     "dsh-plugin",
     "deepseek-harness",
     "deepseek",
+    "version-control",
+    "upgrade",
     "downgrade",
     "rollback",
-    "version",
     "desktop",
     "windows",
     "compatibility"
@@ -40,11 +41,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nfeuism/dsh-downgrade.git"
+    "url": "git+https://github.com/nfeuism/dsh-version-control.git"
   },
-  "homepage": "https://github.com/nfeuism/dsh-downgrade#readme",
+  "homepage": "https://github.com/nfeuism/dsh-version-control#readme",
   "bugs": {
-    "url": "https://github.com/nfeuism/dsh-downgrade/issues"
+    "url": "https://github.com/nfeuism/dsh-version-control/issues"
   },
   "engines": {
     "node": ">=20",

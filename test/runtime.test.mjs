@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readAsarVersion } from '../lib/asar.js';
-import { runCompatibilityScan, formatScanReport, runStartupCheck } from '../lib/runtime.js';
+import { runCompatibilityScan, formatScanReport, runStartupCheck, listOfficialVersions, versionDirection } from '../lib/runtime.js';
 import { migrateWorkspaceForTarget } from '../lib/workspace.js';
 
 function buildAsar(version) {
@@ -106,11 +106,37 @@ test('compatibility scan keeps compatible/unknown plugins and switches incompati
 
     const text = formatScanReport(report);
     assert.match(text, /@acme\/bad-plugin@2\.0\.0 不兼容/);
-    assert.match(text, /已安装 @acme\/bad-plugin@1\.5\.0/);
+    assert.match(text, /已回退到 @acme\/bad-plugin@1\.5\.0/);
     assert.match(text, /未解决 1 个/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('official version listing separates upgrades from downgrades around the current version', async () => {
+  const tagsFetch = async () => ({
+    ok: true,
+    json: async () => ([
+      { name: 'dsh-v0.3.0-rc.4' },
+      { name: 'dsh-v0.3.0-rc.5' },
+      { name: 'dsh-v0.4.0-alpha.1' },
+      { name: 'dsh-v0.4.0-alpha.2' },
+      { name: 'dsh-v0.3.0-rc.3' },
+      { name: 'not-a-version' },
+      { name: 'dsh-v0.2.2-rc.4' },
+    ]),
+  });
+  const lists = await listOfficialVersions('0.3.0-rc.4', tagsFetch);
+  assert.deepEqual(lists.upgrades, ['0.4.0-alpha.2', '0.4.0-alpha.1', '0.3.0-rc.5']);
+  assert.equal(lists.downgrades[0], '0.3.0-rc.3');
+  assert.equal(lists.downgrades.includes('0.3.0-rc.4'), false);
+  assert.equal(lists.upgrades.includes('0.3.0-rc.4'), false);
+  assert.equal(versionDirection('0.4.0-alpha.2', '0.3.0-rc.4'), 'upgrade');
+  assert.equal(versionDirection('0.3.0-rc.3', '0.3.0-rc.4'), 'downgrade');
+  // A failing tags request still yields the bundled fallback groups.
+  const fallback = await listOfficialVersions('0.3.0-rc.4', async () => { throw new Error('offline'); });
+  assert.ok(fallback.upgrades.includes('0.4.0-alpha.2'));
+  assert.ok(fallback.downgrades.includes('0.3.0-rc.3'));
 });
 
 test('workspace migration keeps every session id for the target reader', () => {

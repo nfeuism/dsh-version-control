@@ -104,12 +104,12 @@ test('state route returns versions, pending task and report for same-origin requ
       logsDir: join(stateDir, 'logs'),
     });
     assert.deepEqual(routes.map((route) => route.path).sort(), [
-      '/dsh-downgrade/downgrade',
-      '/dsh-downgrade/scan',
-      '/dsh-downgrade/state',
-      '/dsh-downgrade/versions',
+      '/dsh-version/apply',
+      '/dsh-version/scan',
+      '/dsh-version/state',
+      '/dsh-version/versions',
     ]);
-    const stateRoute = byPath('/dsh-downgrade/state');
+    const stateRoute = byPath('/dsh-version/state');
     const ok = await call(stateRoute, {
       method: 'GET',
       headers: { host: '127.0.0.1:43120', origin: 'http://127.0.0.1:43120', 'sec-fetch-site': 'same-origin' },
@@ -161,7 +161,7 @@ test('downgrade route validates the request body before doing any work', async (
       statePath: join(dir, 'state.json'),
       logsDir: join(dir, 'logs'),
     });
-    const route = byPath('/dsh-downgrade/downgrade');
+    const route = byPath('/dsh-version/apply');
     const missing = await call(route, {
       method: 'POST',
       headers: { host: '127.0.0.1:43120', origin: 'dsh-app://app', 'content-type': 'application/json' },
