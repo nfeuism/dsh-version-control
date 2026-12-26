@@ -1,6 +1,6 @@
 # dsh-version-control
 
-DeepSeek Harness (DSH) desktop **version control plugin** for Windows x64. Use mouse clicks to **upgrade or roll back** between official desktop versions, keep chat history readable across the change, and automatically detect and switch incompatible plugins.
+DeepSeek Harness (DSH) desktop **version control plugin** for Windows x64 and macOS Apple Silicon. Use mouse clicks to **upgrade or roll back** between official desktop versions, keep chat history readable across the change, and automatically detect and switch incompatible plugins.
 
 > Unofficial community plugin. Plugins run third-party code on your machine; read the source before installing.
 
@@ -10,7 +10,7 @@ DeepSeek Harness (DSH) desktop **version control plugin** for Windows x64. Use m
 
 1. **Upgrade and rollback from one window**: the "版本控制" sidebar entry lists newer versions under "可升级" and older versions under "可降级 / 回退". Pick one and click once to download, verify and silently install the official installer.
 2. **Chat history survives**: DSH 0.4 rewrote `~/.dsh/storages/workspace.json` to workspace domain v3 and added new session event types such as `environment/change`. Installing 0.3.x directly then hides the workspace list and makes the older harness refuse whole session logs as "written by a newer harness". Before downgrading, the plugin backs everything up, restores workspace v3 to v2, and marks unknown events `ignorable: true` so the older validator accepts the logs.
-3. **Verified official installer**: downloaded only from `download.deepseek.com`; its Authenticode signer (must contain DeepSeek) and embedded version (must equal the target version) are checked before running it silently.
+3. **Verified official installer**: downloaded only from `download.deepseek.com`. On Windows the Authenticode signer and version resources are checked before silent install. On macOS the official `mac-arm64` zip is extracted, its `codesign` signature (DeepSeek Developer ID) and `Info.plist` version are verified, then `/Applications/DeepSeek Harness.app` is replaced and reopened.
 4. **Automatic plugin version adaptation**: after DSH reopens, the plugin scans the other third-party plugins. Compatible ones stay untouched; for incompatible ones it finds the highest non-deprecated npm version that supports the current DSH version and installs it — an upgrade or a downgrade as needed.
 5. **Pre-upgrade plugin compatibility check**: before upgrading or rolling back, installed third-party plugins are checked against the target version. If any declare no support for it, the confirmation dialog lists each one and warns that it may be disabled by DSH afterwards; the user can cancel or continue. On restart the plugin automatically tries to switch them to a compatible version; if none exists they stay disabled and are reported.
 
@@ -26,7 +26,7 @@ Or from a local checkout:
 
 ```sh
 npm pack
-dsh plugin --profile desktop add ./dsh-version-control-0.2.1.tgz
+dsh plugin --profile desktop add ./dsh-version-control-0.3.0.tgz
 ```
 
 Fully quit and reopen DSH after installing.
@@ -87,7 +87,8 @@ The `dsh_version_control` agent tool exposes the same operations (`action`: `lis
 ## Scope and limits
 
 - Tested path: Windows x64, DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4` (history repair and plugin adaptation included); also tested with an applied `dsh-purge-community@1.9.0` (version/list reading works in the unpacked layout and version switching is safely blocked).
-- Version switching is Windows x64 desktop only (official versioned installers are `win-x64`); other platforms can read status only.
+- macOS Apple Silicon (arm64): official `mac-arm64` zip download, extraction, `codesign` signature/version verification and detached swap helper are implemented; verified on a Mac Mini with the official 0.3.0-rc.4 package, installed-version reading and plugin preflight.
+- Supported platforms: Windows x64 and macOS Apple Silicon (arm64); official macOS Intel (x64) packages are not available, so Intel Macs can read status but cannot switch versions.
 - Switched plugin versions load after a full DSH restart; the plugin reports this and does not restart a second time automatically.
 - Installers are verified through Authenticode and version resources rather than a pinned hash. Session-log compatibility handling targets 0.3.x (it marks 0.4-only events as `ignorable`).
 

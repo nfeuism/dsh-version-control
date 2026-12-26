@@ -1,6 +1,6 @@
 # dsh-version-control
 
-DeepSeek Harness（DSH）桌面版**版本控制插件**（Windows x64）：用鼠标点选即可**升级或回退**官方版本，自动保护历史对话，并自动识别、切换不兼容的插件版本。
+DeepSeek Harness（DSH）桌面版**版本控制插件**（Windows x64 / macOS Apple Silicon）：用鼠标点选即可**升级或回退**官方版本，自动保护历史对话，并自动识别、切换不兼容的插件版本。
 
 > 非 DeepSeek 官方插件。安装插件会在本机运行第三方代码，请先阅读源码。
 
@@ -10,7 +10,7 @@ DeepSeek Harness（DSH）桌面版**版本控制插件**（Windows x64）：用�
 
 1. **升级和回退都能点**：侧边栏「版本控制」窗口列出高于当前版本的「可升级」版本和低于当前版本的「可降级 / 回退」版本；选中后点一次按钮即可下载、校验并静默安装官方安装包。
 2. **历史对话不丢**：DSH 0.4 把 `~/.dsh/storages/workspace.json` 升级到 v3，并在会话日志里写入 0.4 新增事件（例如 `environment/change`）。直接装回 0.3.x 时，前者让工作区列表消失，后者让旧版以“newer harness”为由拒绝加载整个会话。插件在回退前自动备份并把 workspace 还原为 v2，同时把旧版不认识的事件标记为 `ignorable: true`，历史会话即可继续加载。
-3. **官方包可校验**：只从 `download.deepseek.com` 下载对应版本的官方安装包，校验 Authenticode 签名者包含 DeepSeek、且安装包版本号等于目标版本后才执行静默安装。
+3. **官方包可校验**：只从 `download.deepseek.com` 下载对应版本的官方安装包。Windows 校验 Authenticode 签名与版本资源；macOS 使用官方 `mac-arm64` 压缩包，解压后校验 `codesign` 签名（DeepSeek 开发者 ID）、`Info.plist` 版本号，再替换 `/Applications/DeepSeek Harness.app` 并重新打开。
 4. **自动识别并适配插件版本**：切换版本后重新打开 DSH，插件会自动扫描其它第三方插件；兼容的保持原样，不兼容的从 npm 找出支持当前版本的最高兼容版本——可能是升级，也可能是回退——自动安装。
 5. **升级前先排查插件兼容性**：点击升级/回退按钮时，先检查已安装的第三方插件是否支持目标版本。若有插件声明不支持，确认弹窗会逐个列出它们并提示“升级/回退后可能被 DSH 停用”，用户可以选择取消或继续；继续后重启时会自动尝试把它们切换到兼容版本，找不到兼容版本则保持停用并在报告中提示。
 
@@ -28,7 +28,7 @@ dsh plugin --profile desktop add github:nfeuism/dsh-version-control
 
 ```sh
 npm pack
-dsh plugin --profile desktop add ./dsh-version-control-0.2.1.tgz
+dsh plugin --profile desktop add ./dsh-version-control-0.3.0.tgz
 ```
 
 装好后完整退出并重新打开 DSH。
@@ -91,7 +91,8 @@ Agent 工具 `dsh_version_control` 暴露同样的能力（`action`：`list` / `
 ## 实测范围与限制
 
 - 实测路径：Windows x64，DSH Desktop `0.4.0-alpha.2` ↔ `0.3.0-rc.4`（含历史会话修复与插件适配）；并实测与已应用的 `dsh-purge-community@1.9.0` 共存（解包布局下可读取版本与列表，切换版本被安全拦截）。
-- 目前只支持 Windows x64 桌面版的官方版本化安装包；其他平台可查看状态，不能执行版本切换。
+- macOS Apple Silicon（arm64）：支持官方 `mac-arm64` zip 下载、解压、`codesign` 签名与版本校验及后台替换助手；已在 Mac Mini 上验证官方 0.3.0-rc.4 安装包校验、版本读取与插件预检。
+- 支持平台：Windows x64 与 macOS Apple Silicon（arm64）；官方当前未提供 macOS Intel（x64）安装包，Intel Mac 可查看状态但不能切换。
 - 自动切换的插件来自 npm registry；本地 tgz / link 安装的插件若需要切换且 npm 上有同名包，会改为 npm 版本。
 - 切换插件版本后需要完整重启 DSH 才会加载新版本；插件会在报告中提示，不会自动再次重启。
 - 安装包未做独立哈希比对，依赖 Authenticode 签名与版本资源；会话日志兼容处理针对 0.3.x 目标（0.4 新增事件标记为 `ignorable`）。
