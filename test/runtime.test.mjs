@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readAsarVersion } from '../lib/asar.js';
-import { runCompatibilityScan, formatScanReport, runStartupCheck, listOfficialVersions, versionDirection, readInstallInfo } from '../lib/runtime.js';
+import { runCompatibilityScan, formatScanReport, runStartupCheck, listOfficialVersions, versionDirection, readInstallInfo, resolvePaths, platformSupport, officialInstallerUrl } from '../lib/runtime.js';
 import { migrateWorkspaceForTarget } from '../lib/workspace.js';
 
 function buildAsar(version) {
@@ -21,6 +21,35 @@ function buildAsar(version) {
   const padding = Buffer.alloc(paddedLength - json.length);
   return Buffer.concat([head, json, padding, content]);
 }
+
+test('platform support and macOS path resolution cover Windows x64 and macOS Apple Silicon', () => {
+  assert.equal(platformSupport('win32', 'x64').supported, true);
+  assert.equal(platformSupport('darwin', 'arm64').supported, true);
+  assert.equal(platformSupport('darwin', 'arm64').platformKey, 'mac-arm64');
+  assert.equal(platformSupport('darwin', 'x64').supported, false);
+  assert.match(platformSupport('darwin', 'x64').reason, /Apple Silicon/);
+  assert.equal(platformSupport('linux', 'x64').supported, false);
+  assert.equal(
+    officialInstallerUrl('0.3.0-rc.4', 'darwin'),
+    'https://download.deepseek.com/dsh-desk/bin/mac-arm64/develop/deepseek-harness-0.3.0-rc.4-mac-arm64.zip',
+  );
+  assert.equal(
+    officialInstallerUrl('0.3.0-rc.4', 'win32'),
+    'https://download.deepseek.com/dsh-desk/bin/win-x64/develop/deepseek-harness-0.3.0-rc.4-win-x64.exe',
+  );
+
+  const bundle = join(tmpdir(), `fake-${process.pid}`, 'DeepSeek Harness.app');
+  const exePath = join(bundle, 'Contents', 'MacOS', 'DeepSeek Harness');
+  const dshHome = join(tmpdir(), `fake-home-${process.pid}`, '.dsh');
+  const profileDir = join(dshHome, 'profiles', 'desktop');
+  const paths = resolvePaths({ platform: 'darwin', arch: 'arm64', exePath, dshHome, profileDir });
+  assert.equal(paths.appBundlePath, bundle);
+  assert.equal(paths.resourcesDir, join(bundle, 'Contents', 'Resources'));
+  assert.equal(paths.asarPath, join(bundle, 'Contents', 'Resources', 'app.asar'));
+  assert.equal(paths.installDir, dirname(bundle));
+  assert.equal(paths.nodeExe, join(bundle, 'Contents', 'Resources', 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin', 'node'));
+  assert.equal(paths.pnpmMjs, join(bundle, 'Contents', 'Resources', 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'));
+});
 
 test('readInstallInfo prefers app.asar and falls back to the dsh-purge unpacked app directory', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-install-info-'));

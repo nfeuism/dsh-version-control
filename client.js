@@ -556,7 +556,7 @@ window.__ModuleLoader__.load({
           h("div", { className: "dshvc-body" },
             data === null ? h(Banner, { tone: "info" }, h(Spinner), " 正在加载…") : null,
             purgeApplied ? h(Banner, { tone: "warn" }, "检测到 dsh-purge 已应用（app.asar 已解包为 resources/app）。当前可正常查看版本与检查插件；升级/回退前请先在 Purge 面板恢复原版，或执行 /purge revert，重启 DSH 后再试。") : null,
-            !supported ? h(Banner, { tone: "warn" }, "当前环境不是受支持的 Windows x64 桌面版，只能查看状态，不能执行版本切换。") : null,
+            !supported ? h(Banner, { tone: "warn" }, "当前环境不受支持，只能查看状态，不能执行版本切换。" + (data && data.unsupportedReason ? "（" + data.unsupportedReason + "）" : "（仅支持 Windows x64 与 macOS Apple Silicon 桌面版）")) : null,
             error ? h(Banner, { tone: "bad" }, error) : null,
             notice ? h(Banner, { tone: installing ? "info" : "ok" }, notice) : null,
             h(VersionPicker, {
@@ -579,7 +579,7 @@ window.__ModuleLoader__.load({
               onScan: runScan
             }),
             h(StatusPanel, { pending: pending, state: data && data.state ? data.state : {} }),
-            h("p", { className: "dshvc-muted", style: { margin: 0 } }, "也可以在对话框中输入 /downgrade（或 /upgrade）或用 Agent 调用 dsh_version_control 工具。安装包来源：download.deepseek.com；仅支持 Windows x64 桌面版。")
+            h("p", { className: "dshvc-muted", style: { margin: 0 } }, "也可以在对话框中输入 /downgrade（或 /upgrade）或用 Agent 调用 dsh_version_control 工具。安装包来源：download.deepseek.com；支持 Windows x64 与 macOS Apple Silicon (arm64) 桌面版。")
           )
         ),
         confirming ? h(ConfirmDialog, { version: selected, direction: selectedDirection, preflight: preflight, onCancel: function () { setConfirming(false); setPreflight(null); }, onConfirm: confirmApply, busy: installing }) : null
