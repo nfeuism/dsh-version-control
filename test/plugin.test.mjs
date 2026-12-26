@@ -11,6 +11,13 @@ test('plugin registers its agent tool and /downgrade command', async () => {
   const ctx = {
     tools: { register: (tool) => tools.push(tool) },
     inject: (services, callback) => {
+      if (services[0] === 'webServer') {
+        callback({
+          webServer: { host: '127.0.0.1', register: () => () => {} },
+          effect: (factory) => factory(),
+        });
+        return;
+      }
       assert.deepEqual(services, ['commands']);
       callback({ get: (service) => (service === 'commands' ? { register: (command) => commands.push(command) } : undefined) });
     },

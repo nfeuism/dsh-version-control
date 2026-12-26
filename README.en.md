@@ -29,6 +29,18 @@ Fully quit and reopen DSH after installing.
 
 ## Usage
 
+### Interactive window (mouse-driven)
+
+After installing and restarting DSH, the left sidebar shows a「降级」entry with an icon. Click it to open the interactive downgrade window:
+
+1. Click a previous version in "选择要回退到的版本" (use "刷新列表" to reload the list).
+2. Click "降级到 …", review the confirmation dialog (backup, history-index restore, restart), then click "确认降级并重启".
+3. The "插件兼容扫描" card has a "扫描并切换不兼容插件" button and lists per-plugin results; the "当前状态" card shows the pending task, backup directory and errors.
+
+### Slash commands and agent tool
+
+In the DSH chat input:
+
 | Command | Effect |
 | --- | --- |
 | `/downgrade list` | List official release tags older than the current version |
