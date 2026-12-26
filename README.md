@@ -12,7 +12,8 @@ DeepSeek Harness（DSH）桌面版**版本控制插件**（Windows x64 / macOS A
 2. **历史对话不丢**：DSH 0.4 把 `~/.dsh/storages/workspace.json` 升级到 v3，并在会话日志里写入 0.4 新增事件（例如 `environment/change`）。直接装回 0.3.x 时，前者让工作区列表消失，后者让旧版以“newer harness”为由拒绝加载整个会话。插件在回退前自动备份并把 workspace 还原为 v2，同时把旧版不认识的事件标记为 `ignorable: true`，历史会话即可继续加载。
 3. **官方包可校验**：只从 `download.deepseek.com` 下载对应版本的官方安装包。Windows 校验 Authenticode 签名与版本资源；macOS 使用官方 `mac-arm64` 压缩包，解压后校验 `codesign` 签名（DeepSeek 开发者 ID）、`Info.plist` 版本号，再替换 `/Applications/DeepSeek Harness.app` 并重新打开。
 4. **自动识别并适配插件版本**：切换版本后重新打开 DSH，插件会自动扫描其它第三方插件；兼容的保持原样，不兼容的从 npm 找出支持当前版本的最高兼容版本——可能是升级，也可能是回退——自动安装。
-5. **升级前先排查插件兼容性**：点击升级/回退按钮时，先检查已安装的第三方插件是否支持目标版本。若有插件声明不支持，确认弹窗会逐个列出它们并提示“升级/回退后可能被 DSH 停用”，用户可以选择取消或继续；继续后重启时会自动尝试把它们切换到兼容版本，找不到兼容版本则保持停用并在报告中提示。
+5. **可选的回滚快照**（默认关闭）：在窗口「回滚快照（可选）」里勾选后，每次升级/回退前会把 `~/.dsh/storages` 与 profile 配置文件复制到 `~/.dsh/dsh-version-control/snapshots/<快照 ID>/`；可在窗口查看历史快照并一键恢复（恢复前自动备份当前状态，恢复后需完整重启 DSH）。不包含会话日志、已装插件或 DSH 应用本体，也不依赖 Git。
+6. **升级前先排查插件兼容性**：点击升级/回退按钮时，先检查已安装的第三方插件是否支持目标版本。若有插件声明不支持，确认弹窗会逐个列出它们并提示“升级/回退后可能被 DSH 停用”，用户可以选择取消或继续；继续后重启时会自动尝试把它们切换到兼容版本，找不到兼容版本则保持停用并在报告中提示。
 
 ## 安装
 
@@ -28,7 +29,7 @@ dsh plugin --profile desktop add github:nfeuism/dsh-version-control
 
 ```sh
 npm pack
-dsh plugin --profile desktop add ./dsh-version-control-0.3.0.tgz
+dsh plugin --profile desktop add ./dsh-version-control-0.4.0.tgz
 ```
 
 装好后完整退出并重新打开 DSH。
@@ -44,6 +45,7 @@ dsh plugin --profile desktop add ./dsh-version-control-0.3.0.tgz
    - **可降级 / 回退**：低于当前版本（上一版带「上一版」标记）。
 2. 点「升级到 …」或「回退到 …」：先自动检查已安装插件是否支持目标版本，随后弹出确认框；若有不支持的插件，会逐个列出并提示升级/回退后可能被 DSH 停用，并给出「仍然升级并重启」/「仍然回退并重启」或「取消」。确认后才会退出并重启安装。
 3. 「插件版本适配」区域可点「扫描并适配插件」，并直接查看每个插件的兼容结果、被升级或被回退到的版本；「当前状态」区域显示版本任务、备份目录与错误信息。
+4. 「回滚快照（可选）」默认关闭：勾选后每次切换前自动创建快照；下面会列出快照 ID、版本变化与时间，点「恢复」并确认即可回滚 `storages` 与 profile 配置文件（恢复前自动备份当前状态；会话日志、插件与应用本体不变；恢复后需完整重启 DSH）。
 
 ### 斜杠命令与 Agent 工具
 

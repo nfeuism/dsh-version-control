@@ -107,6 +107,8 @@ test('state route returns versions, pending task and report for same-origin requ
       '/dsh-version/apply',
       '/dsh-version/preflight',
       '/dsh-version/scan',
+      '/dsh-version/snapshot-option',
+      '/dsh-version/snapshot-restore',
       '/dsh-version/state',
       '/dsh-version/versions',
     ]);
@@ -121,8 +123,10 @@ test('state route returns versions, pending task and report for same-origin requ
     assert.equal(ok.json.platform, process.platform);
     assert.equal(ok.json.supported, process.platform === 'win32');
     assert.equal(ok.json.pending.status, 'done');
-    assert.deepEqual(ok.json.report.entries, []);
+    assert.equal(ok.json.report.entries.length, 0);
     assert.equal(ok.json.state.lastSeenVersion, '0.3.0-rc.4');
+    assert.equal(ok.json.snapshotBeforeSwitch, false);
+    assert.deepEqual(ok.json.snapshots, []);
 
     const desktop = await call(stateRoute, {
       method: 'GET',
@@ -190,7 +194,7 @@ test('preflight route lists installed plugins that do not support the target ver
       statePath: join(dir, 'state.json'),
       logsDir: join(dir, 'logs'),
     });
-    assert.equal(routes.length, 5);
+    assert.equal(routes.length, 7);
     const route = byPath('/dsh-version/preflight');
     const headers = { host: '127.0.0.1:43120', origin: 'dsh-app://app', 'content-type': 'application/json' };
     const ok = await call(route, { method: 'POST', headers, body: JSON.stringify({ version: '0.4.0-alpha.2' }) });
@@ -277,6 +281,51 @@ test('unpacked dsh-purge layout is readable, lists versions and blocks version c
     assert.match(blocked.json.error, /恢复原版|purge revert/);
   } finally {
     globalThis.fetch = originalFetch;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('snapshot option and restore routes validate input and toggle state', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-http-snap-'));
+  try {
+    const resourcesDir = join(dir, 'resources');
+    mkdirSync(resourcesDir, { recursive: true });
+    writeFileSync(join(resourcesDir, 'app.asar'), buildAsar('0.3.0-rc.4'));
+    const profileDir = join(dir, 'profiles', 'desktop');
+    mkdirSync(join(dir, 'storages'), { recursive: true });
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(join(dir, 'storages', 'workspace.json'), '{"unit":{"name":"workspace","version":2},"tables":{"workspaces":{}}}\n');
+    writeFileSync(join(profileDir, 'package.json'), '{"name":"dsh-profile-desktop","dependencies":{}}\n');
+    const stateDir = join(dir, 'dsh-version-control');
+    const { byPath } = setup({
+      resourcesDir,
+      asarPath: join(resourcesDir, 'app.asar'),
+      profileDir,
+      dshHome: dir,
+      stateDir,
+      backupsDir: join(stateDir, 'backups'),
+      pendingPath: join(stateDir, 'pending.json'),
+      reportPath: join(stateDir, 'report.json'),
+      statePath: join(stateDir, 'state.json'),
+      logsDir: join(stateDir, 'logs'),
+    });
+    const headers = { host: '127.0.0.1:43120', origin: 'dsh-app://app', 'content-type': 'application/json' };
+    const optionRoute = byPath('/dsh-version/snapshot-option');
+    const bad = await call(optionRoute, { method: 'POST', headers, body: '{}' });
+    assert.equal(bad.res.status, 400);
+    const on = await call(optionRoute, { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    assert.equal(on.res.status, 200);
+    assert.equal(on.json.snapshotBeforeSwitch, true);
+    const state = await call(byPath('/dsh-version/state'), { method: 'GET', headers });
+    assert.equal(state.json.snapshotBeforeSwitch, true);
+
+    const restoreRoute = byPath('/dsh-version/snapshot-restore');
+    const missing = await call(restoreRoute, { method: 'POST', headers, body: '{}' });
+    assert.equal(missing.res.status, 400);
+    const invalid = await call(restoreRoute, { method: 'POST', headers, body: JSON.stringify({ id: '../evil' }) });
+    assert.equal(invalid.res.status, 409);
+    assert.match(invalid.json.error, /无效的快照 ID/);
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

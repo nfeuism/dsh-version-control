@@ -1,6 +1,6 @@
 {
   "name": "dsh-version-control",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "DeepSeek Harness desktop version control plugin for Windows x64 and macOS Apple Silicon: upgrade or roll back the desktop app between official versions, keep session history readable across the change, and automatically switch installed plugins that do not support the resulting version to compatible releases.",
   "type": "module",
   "main": "index.js",

@@ -102,6 +102,13 @@ window.__ModuleLoader__.load({
 .dshvc-warn-box ul { margin: 4px 0 6px; padding-left: 18px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
 .dshvc-warn-box .note { color: var(--dsw-alias-label-secondary, #57606a); }
 .dshvc-ok-box { margin: 10px 0 12px; padding: 9px 12px; border-radius: 9px; background: rgba(16,185,129,.10); border: 1px solid rgba(16,185,129,.28); font-size: 12.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-snap-option { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; cursor: pointer; user-select: none; }
+.dshvc-snap-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--dsw-alias-label-brand, #4f46e5); flex: 0 0 auto; }
+.dshvc-snapshots { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 210px; overflow: auto; }
+.dshvc-snapshot { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); border-radius: 9px; background: var(--dsw-alias-bg-layer-1, transparent); }
+.dshvc-snapshot-main { flex: 1; min-width: 0; }
+.dshvc-snapshot-id { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--dsw-alias-label-primary, inherit); word-break: break-all; }
+.dshvc-snapshot-meta { margin-top: 2px; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8c959f); }
 .dshvc-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 @media (max-width: 640px) { .dshvc-root { padding: 12px; } .dshvc-body { padding: 14px; } .dshvc-kv-key { flex-basis: 100%; } }
 `;
@@ -344,6 +351,60 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function SnapshotPanel(props) {
+      var snapshots = props.snapshots || [];
+      var disabled = props.disabled;
+      return h("section", { className: "dshvc-card", "aria-labelledby": "dshvc-snapshot-title" },
+        h("div", { className: "dshvc-card-head" },
+          h("span", { className: "dshvc-step", "aria-hidden": true }, "4"),
+          h("h2", { className: "dshvc-card-title", id: "dshvc-snapshot-title" }, "回滚快照（可选）")
+        ),
+        h("label", { className: "dshvc-snap-option" },
+          h("input", {
+            type: "checkbox",
+            checked: Boolean(props.enabled),
+            disabled: disabled,
+            onChange: function (event) { props.onToggle(Boolean(event.target.checked)); }
+          }),
+          h("span", null, "每次升级 / 回退前自动创建一个回滚快照（默认关闭）")
+        ),
+        h("p", { className: "dshvc-hint" }, "开启后，每次切换前会把 ~/.dsh/storages 与 profile 配置文件复制到 ~/.dsh/dsh-version-control/snapshots/<快照 ID>/。不包含会话日志、已装插件和 DSH 应用本体。可随时在下面点「恢复」；恢复前会自动备份当前状态，恢复后需完整退出并重新打开 DSH。"),
+        snapshots.length === 0
+          ? h("p", { className: "dshvc-muted", style: { marginBottom: 0 } }, "还没有回滚快照。")
+          : h("div", { className: "dshvc-snapshots" },
+              snapshots.map(function (snapshot) {
+                return h("div", { className: "dshvc-snapshot", key: snapshot.id },
+                  h("div", { className: "dshvc-snapshot-main" },
+                    h("div", { className: "dshvc-snapshot-id" }, snapshot.id),
+                    h("div", { className: "dshvc-snapshot-meta" }, (snapshot.fromVersion || "?") + " → " + (snapshot.targetVersion || "?") + " · " + fmtTime(snapshot.createdAt) + (snapshot.direction === "upgrade" ? " · 升级前" : snapshot.direction === "downgrade" ? " · 回退前" : ""))
+                  ),
+                  h("button", { type: "button", className: "dshvc-btn dshvc-btn-secondary", disabled: disabled, onClick: function () { props.onRestore(snapshot); } }, "恢复")
+                );
+              })
+            )
+      );
+    }
+
+    function RestoreSnapshotDialog(props) {
+      var snapshot = props.snapshot;
+      return h("div", { className: "dshvc-overlay", role: "presentation" },
+        h("div", { className: "dshvc-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dshvc-restore-title" },
+          h("h2", { id: "dshvc-restore-title" }, "确认恢复这个回滚快照？"),
+          h("p", null, "快照：" + snapshot.id + "（" + (snapshot.fromVersion || "?") + " → " + (snapshot.targetVersion || "?") + "）"),
+          h("ul", null,
+            h("li", null, "先把当前 storages 与 profile 配置文件备份到 backups/ 目录"),
+            h("li", null, "用快照覆盖 ~/.dsh/storages 与 profile 配置文件"),
+            h("li", null, "会话日志、已装插件和 DSH 应用本体不会被修改"),
+            h("li", null, "恢复完成后需要完整退出并重新打开 DSH 才会生效")
+          ),
+          h("div", { className: "dshvc-dialog-actions" },
+            h("button", { type: "button", className: "dshvc-btn dshvc-btn-secondary", onClick: props.onCancel, disabled: props.busy }, "取消"),
+            h("button", { type: "button", className: "dshvc-btn dshvc-btn-primary", onClick: props.onConfirm, disabled: props.busy }, "确认恢复快照")
+          )
+        )
+      );
+    }
+
     function ConfirmDialog(props) {
       var upgrade = props.direction === "upgrade";
       var preflight = props.preflight;
@@ -422,6 +483,9 @@ window.__ModuleLoader__.load({
       var confirmHook = useState(false);
       var confirming = confirmHook[0];
       var setConfirming = confirmHook[1];
+      var restoreTargetHook = useState(null);
+      var restoreTarget = restoreTargetHook[0];
+      var setRestoreTarget = restoreTargetHook[1];
       var preflightHook = useState(null);
       var preflight = preflightHook[0];
       var setPreflight = preflightHook[1];
@@ -499,6 +563,39 @@ window.__ModuleLoader__.load({
         }
       };
 
+      var toggleSnapshots = async function (enabled) {
+        setBusy("snapshot-option");
+        setError("");
+        setNotice("");
+        try {
+          var result = await api("/dsh-version/snapshot-option", { method: "POST", body: JSON.stringify({ enabled: enabled }) });
+          setData(function (previous) { return previous ? Object.assign({}, previous, { snapshotBeforeSwitch: result.snapshotBeforeSwitch }) : previous; });
+          setNotice(result.snapshotBeforeSwitch ? "已开启切换前回滚快照：下次升级 / 回退前会自动创建快照。" : "已关闭切换前回滚快照。");
+        } catch (optionError) {
+          setError("设置回滚快照选项失败：" + (optionError && optionError.message ? optionError.message : optionError));
+        } finally {
+          setBusy("");
+        }
+      };
+
+      var confirmRestoreSnapshot = async function () {
+        var target = restoreTarget;
+        if (!target) return;
+        setRestoreTarget(null);
+        setBusy("restore");
+        setError("");
+        setNotice("");
+        try {
+          var result = await api("/dsh-version/snapshot-restore", { method: "POST", body: JSON.stringify({ id: target.id }) });
+          setNotice("已恢复回滚快照 " + result.id + "（当前状态已先备份到 " + result.safetyBackupDir + "）。请完整退出并重新打开 DSH 使数据生效。");
+          refresh();
+        } catch (restoreError) {
+          setError("恢复快照失败：" + (restoreError && restoreError.message ? restoreError.message : restoreError));
+        } finally {
+          setBusy("");
+        }
+      };
+
       var askApply = async function () {
         if (!selected || busyAny || !supported) return;
         if (purgeApplied) {
@@ -530,6 +627,7 @@ window.__ModuleLoader__.load({
           var result = await api("/dsh-version/apply", { method: "POST", body: JSON.stringify({ version: target }) });
           var text = direction === "upgrade" ? "升级" : "回退";
           var extra = result.migratedSessions > 0 ? "，已兼容处理 " + result.migratedSessions + " 个会话日志" : "";
+          if (result.snapshotId) extra += "，已创建回滚快照 " + result.snapshotId;
           setBusy("installing");
           setNotice("已开始从 " + result.fromVersion + " " + text + "到 " + result.targetVersion + extra + "。DSH 将在约 3 秒后退出并安装，完成后自动重新打开。");
         } catch (downgradeError) {
@@ -579,10 +677,18 @@ window.__ModuleLoader__.load({
               onScan: runScan
             }),
             h(StatusPanel, { pending: pending, state: data && data.state ? data.state : {} }),
+            h(SnapshotPanel, {
+              snapshots: data && data.snapshots ? data.snapshots : [],
+              enabled: Boolean(data && data.snapshotBeforeSwitch === true),
+              disabled: busyAny || !supported,
+              onToggle: toggleSnapshots,
+              onRestore: function (snapshot) { setRestoreTarget(snapshot); }
+            }),
             h("p", { className: "dshvc-muted", style: { margin: 0 } }, "也可以在对话框中输入 /downgrade（或 /upgrade）或用 Agent 调用 dsh_version_control 工具。安装包来源：download.deepseek.com；支持 Windows x64 与 macOS Apple Silicon (arm64) 桌面版。")
           )
         ),
-        confirming ? h(ConfirmDialog, { version: selected, direction: selectedDirection, preflight: preflight, onCancel: function () { setConfirming(false); setPreflight(null); }, onConfirm: confirmApply, busy: installing }) : null
+        confirming ? h(ConfirmDialog, { version: selected, direction: selectedDirection, preflight: preflight, onCancel: function () { setConfirming(false); setPreflight(null); }, onConfirm: confirmApply, busy: installing }) : null,
+        restoreTarget ? h(RestoreSnapshotDialog, { snapshot: restoreTarget, onCancel: function () { setRestoreTarget(null); }, onConfirm: confirmRestoreSnapshot, busy: busy === "restore" }) : null
       );
     }
 
