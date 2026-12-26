@@ -12,6 +12,7 @@ DeepSeek Harness (DSH) desktop **version control plugin** for Windows x64. Use m
 2. **Chat history survives**: DSH 0.4 rewrote `~/.dsh/storages/workspace.json` to workspace domain v3 and added new session event types such as `environment/change`. Installing 0.3.x directly then hides the workspace list and makes the older harness refuse whole session logs as "written by a newer harness". Before downgrading, the plugin backs everything up, restores workspace v3 to v2, and marks unknown events `ignorable: true` so the older validator accepts the logs.
 3. **Verified official installer**: downloaded only from `download.deepseek.com`; its Authenticode signer (must contain DeepSeek) and embedded version (must equal the target version) are checked before running it silently.
 4. **Automatic plugin version adaptation**: after DSH reopens, the plugin scans the other third-party plugins. Compatible ones stay untouched; for incompatible ones it finds the highest non-deprecated npm version that supports the current DSH version and installs it — an upgrade or a downgrade as needed.
+5. **Pre-upgrade plugin compatibility check**: before upgrading or rolling back, installed third-party plugins are checked against the target version. If any declare no support for it, the confirmation dialog lists each one and warns that it may be disabled by DSH afterwards; the user can cancel or continue. On restart the plugin automatically tries to switch them to a compatible version; if none exists they stay disabled and are reported.
 
 ## Install
 
@@ -39,7 +40,7 @@ After restarting DSH, click the "版本控制" entry with an icon in the left si
 1. In "选择目标版本", click a version:
    - **可升级**: newer than the current version (the newest carries a "最新" tag);
    - **可降级 / 回退**: older than the current version (the previous one carries a "上一版" tag).
-2. Click "升级到 …" or "回退到 …", review the confirmation dialog (backup, history migration, restart), then click "确认升级并重启" / "确认回退并重启".
+2. Click "升级到 …" or "回退到 …": installed plugins are first checked against the target version, then a confirmation dialog opens. If any plugins declare no support for the target, they are listed with a warning that they may be disabled by DSH afterwards, and the button becomes "仍然升级并重启" / "仍然回退并重启" (or "取消" to abort). Only confirming exits DSH and restarts into the installer.
 3. The "插件版本适配" card has a "扫描并适配插件" button and lists each plugin's result and the version it was switched to; "当前状态" shows the pending task, backup directory and errors.
 
 ### Slash commands and agent tool
@@ -48,11 +49,12 @@ After restarting DSH, click the "版本控制" entry with an icon in the left si
 | --- | --- |
 | `/downgrade list` | List upgrade candidates newer than current and rollback candidates older than current |
 | `/downgrade <version>` / `/upgrade <version>` | Higher than current upgrades, lower rolls back; verifies, backs up, migrates and restarts |
+| `/downgrade preflight <version>` | Check installed plugins against the target version and list incompatible ones that may be disabled |
 | `/downgrade scan` | Scan third-party plugins against the current DSH version and switch incompatible ones (up or down) |
 | `/downgrade status` | Show the pending task, last adaptation report and backup path |
 | `/downgrade help` | Show help |
 
-The `dsh_version_control` agent tool exposes the same operations (`action`: `list` / `apply` / `scan` / `report`).
+The `dsh_version_control` agent tool exposes the same operations (`action`: `list` / `preflight` / `apply` / `scan` / `report`).
 
 ### What a version change does
 

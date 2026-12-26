@@ -105,6 +105,7 @@ test('state route returns versions, pending task and report for same-origin requ
     });
     assert.deepEqual(routes.map((route) => route.path).sort(), [
       '/dsh-version/apply',
+      '/dsh-version/preflight',
       '/dsh-version/scan',
       '/dsh-version/state',
       '/dsh-version/versions',
@@ -144,6 +145,75 @@ test('state route returns versions, pending task and report for same-origin requ
 
     for (const dispose of disposers) dispose();
     assert.equal(routes.length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('preflight route lists installed plugins that do not support the target version', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-downgrade-preflight-'));
+  try {
+    const resourcesDir = join(dir, 'resources');
+    mkdirSync(resourcesDir, { recursive: true });
+    writeFileSync(join(resourcesDir, 'app.asar'), buildAsar('0.3.0-rc.4'));
+    const profileDir = join(dir, 'profiles', 'desktop');
+    const nodeModules = join(profileDir, 'node_modules');
+    const writeManifest = (name, manifest) => {
+      const target = join(nodeModules, ...name.split('/'), 'package.json');
+      mkdirSync(join(target, '..'), { recursive: true });
+      writeFileSync(target, JSON.stringify(manifest));
+    };
+    const profile = {
+      name: 'dsh-profile-desktop',
+      dependencies: {
+        '@deepseek-ai/dsh-base': '0.3.0-rc.4',
+        'dsh-version-control': '0.2.0',
+        'old-plugin': '1.0.0',
+        'new-plugin': '2.0.0',
+        'unknown-plugin': '1.0.0',
+      },
+    };
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(join(profileDir, 'package.json'), JSON.stringify(profile));
+    writeManifest('@deepseek-ai/dsh-base', { name: '@deepseek-ai/dsh-base', version: '0.3.0-rc.4' });
+    writeManifest('dsh-version-control', { name: 'dsh-version-control', version: '0.2.0' });
+    writeManifest('old-plugin', { name: 'old-plugin', version: '1.0.0', engines: { dsh: '>=0.3.0-rc.1 <0.4.0-0' } });
+    writeManifest('new-plugin', { name: 'new-plugin', version: '2.0.0', engines: { dsh: '>=0.4.0-alpha.1' } });
+    writeManifest('unknown-plugin', { name: 'unknown-plugin', version: '1.0.0' });
+
+    const { routes, byPath } = setup({
+      asarPath: join(resourcesDir, 'app.asar'),
+      profileDir,
+      dshHome: dir,
+      pendingPath: join(dir, 'pending.json'),
+      reportPath: join(dir, 'report.json'),
+      statePath: join(dir, 'state.json'),
+      logsDir: join(dir, 'logs'),
+    });
+    assert.equal(routes.length, 5);
+    const route = byPath('/dsh-version/preflight');
+    const headers = { host: '127.0.0.1:43120', origin: 'dsh-app://app', 'content-type': 'application/json' };
+    const ok = await call(route, { method: 'POST', headers, body: JSON.stringify({ version: '0.4.0-alpha.2' }) });
+    assert.equal(ok.res.status, 200);
+    assert.equal(ok.json.ok, true);
+    assert.equal(ok.json.direction, 'upgrade');
+    assert.equal(ok.json.checked, 3);
+    assert.equal(ok.json.compatible, 1);
+    assert.equal(ok.json.unknown, 1);
+    assert.equal(ok.json.incompatible.length, 1);
+    assert.equal(ok.json.incompatible[0].name, 'old-plugin');
+    assert.equal(ok.json.incompatible[0].installedVersion, '1.0.0');
+    assert.match(ok.json.incompatible[0].detail, />=0\.3\.0-rc\.1 <0\.4\.0-0/);
+
+    const missing = await call(route, { method: 'POST', headers, body: '{}' });
+    assert.equal(missing.res.status, 400);
+    const same = await call(route, { method: 'POST', headers, body: JSON.stringify({ version: '0.3.0-rc.4' }) });
+    assert.equal(same.res.status, 400);
+    // The reverse direction highlights the 0.4-only plugin as well.
+    const reverse = await call(route, { method: 'POST', headers, body: JSON.stringify({ version: '0.3.0-rc.3' }) });
+    assert.equal(reverse.res.status, 200);
+    assert.equal(reverse.json.direction, 'downgrade');
+    assert.deepEqual(reverse.json.incompatible.map((item) => item.name), ['new-plugin']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

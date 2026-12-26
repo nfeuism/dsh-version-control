@@ -31,7 +31,7 @@ test('version-control plugin registers its agent tool and slash commands', async
   assert.equal(effectSeen, true);
   assert.equal(tools.length, 1);
   assert.equal(tools[0].name, 'dsh_version_control');
-  assert.deepEqual(tools[0].parameters.properties.action.enum, ['list', 'apply', 'scan', 'report']);
+  assert.deepEqual(tools[0].parameters.properties.action.enum, ['list', 'preflight', 'apply', 'scan', 'report']);
   assert.equal(typeof tools[0].execute, 'function');
   assert.deepEqual(commands.map((command) => command.name).sort(), ['downgrade', 'upgrade']);
   for (const command of commands) assert.equal(typeof command.handler, 'function');

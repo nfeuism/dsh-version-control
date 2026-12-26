@@ -97,6 +97,11 @@ window.__ModuleLoader__.load({
 .dshvc-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
 .dshvc-dialog p { margin: 0 0 8px; font-size: 13px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
 .dshvc-dialog ul { margin: 8px 0 4px; padding-left: 19px; font-size: 13px; line-height: 1.75; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-warn-box { margin: 10px 0 12px; padding: 10px 12px; border-radius: 9px; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.34); font-size: 12.5px; line-height: 1.6; color: var(--dsw-alias-label-primary, inherit); }
+.dshvc-warn-box .title { font-weight: 650; color: #d97706; margin-bottom: 4px; }
+.dshvc-warn-box ul { margin: 4px 0 6px; padding-left: 18px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-warn-box .note { color: var(--dsw-alias-label-secondary, #57606a); }
+.dshvc-ok-box { margin: 10px 0 12px; padding: 9px 12px; border-radius: 9px; background: rgba(16,185,129,.10); border: 1px solid rgba(16,185,129,.28); font-size: 12.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #57606a); }
 .dshvc-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 @media (max-width: 640px) { .dshvc-root { padding: 12px; } .dshvc-body { padding: 14px; } .dshvc-kv-key { flex-basis: 100%; } }
 `;
@@ -246,7 +251,11 @@ window.__ModuleLoader__.load({
         h("div", { className: "dshvc-actions" },
           h("button", { type: "button", className: "dshvc-btn " + (direction === "upgrade" ? "dshvc-btn-upgrade" : "dshvc-btn-primary"), onClick: props.onApply, disabled: disabled || !selected },
             h(MoveIcon, { direction: direction }),
-            props.installing ? (direction === "upgrade" ? "正在退出并升级…" : "正在退出并回退…") : (selected ? ((direction === "upgrade" ? "升级到 " : "回退到 ") + selected) : "先选择一个版本")
+            props.checking
+              ? h(React.Fragment, null, h(Spinner), "正在检查插件兼容性…")
+              : props.installing
+                ? (direction === "upgrade" ? "正在退出并升级…" : "正在退出并回退…")
+                : (selected ? ((direction === "upgrade" ? "升级到 " : "回退到 ") + selected) : "先选择一个版本")
           ),
           selected ? h("span", { className: "dshvc-selected-hint" }, "目标：" + selected + "（" + (direction === "upgrade" ? "升级" : "回退") + "）") : h("span", { className: "dshvc-selected-hint" }, "选中版本后点击左侧按钮")
         ),
@@ -337,6 +346,9 @@ window.__ModuleLoader__.load({
 
     function ConfirmDialog(props) {
       var upgrade = props.direction === "upgrade";
+      var preflight = props.preflight;
+      var incompatible = (preflight && preflight.incompatible) || [];
+      var hasIncompatible = incompatible.length > 0;
       var items = upgrade
         ? [
             "备份 storages、会话日志与 profile 配置到 ~/.dsh/dsh-version-control/backups/",
@@ -357,12 +369,25 @@ window.__ModuleLoader__.load({
         h("div", { className: "dshvc-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dshvc-confirm-title" },
           h("h2", { id: "dshvc-confirm-title" }, (upgrade ? "确认升级到 " : "确认回退到 ") + props.version + "？"),
           h("p", null, "此操作会退出并重启 DSH，请先保存手头正在处理的内容。"),
+          preflight
+            ? (hasIncompatible
+                ? h("div", { className: "dshvc-warn-box", role: "alert" },
+                    h("div", { className: "title" }, (upgrade ? "升级前检查：" : "回退前检查：") + incompatible.length + " 个已安装插件不支持目标版本 " + props.version),
+                    h("ul", null, incompatible.map(function (item) {
+                      return h("li", { key: item.name }, h("strong", null, item.name + "@" + (item.installedVersion || "?")), "：" + item.detail);
+                    })),
+                    h("div", { className: "note" }, (upgrade ? "升级后" : "回退后") + "这些插件可能被 DSH 停用。重启后插件会自动尝试把它们升级或回退到兼容版本；若没有可用兼容版本，它们会保持停用并在「插件版本适配」中提示。")
+                  )
+                : h("div", { className: "dshvc-ok-box" }, (upgrade ? "升级前检查通过" : "回退前检查通过") + "：已检查 " + preflight.checked + " 个第三方插件，没有发现明确不支持目标版本的插件" + (preflight.unknown > 0 ? "（" + preflight.unknown + " 个未声明兼容信息，保持原样）" : "") + "。"))
+            : null,
           h("ul", null, items.map(function (item) { return h("li", { key: item }, item); })),
           h("div", { className: "dshvc-dialog-actions" },
             h("button", { type: "button", className: "dshvc-btn dshvc-btn-secondary", onClick: props.onCancel, disabled: props.busy }, "取消"),
             h("button", { type: "button", className: "dshvc-btn " + (upgrade ? "dshvc-btn-upgrade" : "dshvc-btn-danger"), onClick: props.onConfirm, disabled: props.busy },
               h(MoveIcon, { direction: upgrade ? "upgrade" : "downgrade" }),
-              upgrade ? "确认升级并重启" : "确认回退并重启"
+              hasIncompatible
+                ? (upgrade ? "仍然升级并重启" : "仍然回退并重启")
+                : (upgrade ? "确认升级并重启" : "确认回退并重启")
             )
           )
         )
@@ -397,6 +422,9 @@ window.__ModuleLoader__.load({
       var confirmHook = useState(false);
       var confirming = confirmHook[0];
       var setConfirming = confirmHook[1];
+      var preflightHook = useState(null);
+      var preflight = preflightHook[0];
+      var setPreflight = preflightHook[1];
       var reportHook = useState(null);
       var scanReport = reportHook[0];
       var setScanReport = reportHook[1];
@@ -470,9 +498,20 @@ window.__ModuleLoader__.load({
         }
       };
 
-      var askApply = function () {
+      var askApply = async function () {
         if (!selected || busyAny || !supported) return;
-        setConfirming(true);
+        setBusy("preflight");
+        setError("");
+        setPreflight(null);
+        try {
+          var result = await api("/dsh-version/preflight", { method: "POST", body: JSON.stringify({ version: selected }) });
+          setPreflight(result);
+          setConfirming(true);
+        } catch (preflightError) {
+          setError("升级前插件兼容性检查失败：" + (preflightError && preflightError.message ? preflightError.message : preflightError));
+        } finally {
+          setBusy("");
+        }
       };
 
       var confirmApply = async function () {
@@ -522,6 +561,7 @@ window.__ModuleLoader__.load({
               selected: selected,
               disabled: busyAny || !supported,
               installing: installing,
+              checking: busy === "preflight",
               onReload: onReload,
               onSelect: function (version) { setSelected(version); setError(""); },
               onApply: askApply
@@ -536,7 +576,7 @@ window.__ModuleLoader__.load({
             h("p", { className: "dshvc-muted", style: { margin: 0 } }, "也可以在对话框中输入 /downgrade（或 /upgrade）或用 Agent 调用 dsh_version_control 工具。安装包来源：download.deepseek.com；仅支持 Windows x64 桌面版。")
           )
         ),
-        confirming ? h(ConfirmDialog, { version: selected, direction: selectedDirection, onCancel: function () { setConfirming(false); }, onConfirm: confirmApply, busy: installing }) : null
+        confirming ? h(ConfirmDialog, { version: selected, direction: selectedDirection, preflight: preflight, onCancel: function () { setConfirming(false); setPreflight(null); }, onConfirm: confirmApply, busy: installing }) : null
       );
     }
 
