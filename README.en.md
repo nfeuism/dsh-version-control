@@ -4,8 +4,6 @@ DeepSeek Harness (DSH) desktop **version control plugin** for Windows x64 and ma
 
 > Unofficial community plugin. Plugins run third-party code on your machine; read the source before installing.
 
-![icon](assets/icon.png)
-
 ## What it fixes
 
 1. **Upgrade and rollback from one window**: the "版本控制" sidebar entry lists newer versions under "可升级" and older versions under "可降级 / 回退". Pick one and click once to download, verify and silently install the official installer.
