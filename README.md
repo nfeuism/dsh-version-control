@@ -85,7 +85,7 @@ Agent 工具 `dsh_version_control` 暴露同样的能力（`action`：`list` / `
 ## 与 dsh-purge 共存
 
 - `dsh-purge` 应用后会移动 `app.asar` 并改用解包目录 `resources/app`。此时版本控制插件会从 `resources/app/package.json` 读取当前版本，版本列表、升级前检查、插件适配和状态查询仍可使用。
-- 升级/回退会被阻止并提示：请先在 Purge 面板恢复原版，或执行 `/purge revert`，按提示重启 DSH 后再操作，避免官方安装包与 Purge 解包补丁冲突。
+- 升级/回退会被阻止并提示：只要 `app.asar` 尚未恢复（DSH 仍从 `resources/app` 运行），插件就会保持拦截。Purge 面板的还原/完全停用和 `/purge revert` 只还原宿主补丁，**不会**把解包目录打包回 `app.asar`。需要先完整退出 DSH，用官方安装包重装当前版本，或把最新的 `app.asar.purge-*.bak` 改名回 `app.asar`，重开 DSH 后再升级或回退，避免官方安装包与 Purge 补丁冲突。
 - 插件不会修改或删除 Purge 的 `resources/app`、`app.asar.purge-*.bak` 和 `.dsh/dsh-purge` 状态。
 
 ## 实测范围与限制

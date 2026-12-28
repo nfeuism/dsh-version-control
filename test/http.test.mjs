@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
 import { installHttpApi, allowPluginRequest } from '../lib/http.js';
+import { platformSupport } from '../lib/runtime.js';
 
 function buildAsar(version) {
   const content = Buffer.from(JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version }), 'utf8');
@@ -121,7 +122,7 @@ test('state route returns versions, pending task and report for same-origin requ
     assert.equal(ok.json.ok, true);
     assert.equal(ok.json.currentVersion, '0.3.0-rc.4');
     assert.equal(ok.json.platform, process.platform);
-    assert.equal(ok.json.supported, process.platform === 'win32');
+    assert.equal(ok.json.supported, platformSupport().supported);
     assert.equal(ok.json.pending.status, 'done');
     assert.equal(ok.json.report.entries.length, 0);
     assert.equal(ok.json.state.lastSeenVersion, '0.3.0-rc.4');
@@ -254,7 +255,7 @@ test('unpacked dsh-purge layout is readable, lists versions and blocks version c
     assert.equal(state.json.layout, 'unpacked');
     assert.equal(state.json.purgeApplied, true);
     assert.match(state.json.purgeBackup, /app\.asar\.purge-1234\.bak$/);
-    assert.equal(state.json.supported, process.platform === 'win32');
+    assert.equal(state.json.supported, platformSupport().supported);
 
     globalThis.fetch = async (url) => {
       if (String(url).includes('api.github.com')) {
@@ -278,7 +279,9 @@ test('unpacked dsh-purge layout is readable, lists versions and blocks version c
     assert.equal(blocked.res.status, 409);
     assert.equal(blocked.json.ok, false);
     assert.match(blocked.json.error, /dsh-purge/);
-    assert.match(blocked.json.error, /恢复原版|purge revert/);
+    assert.match(blocked.json.error, /重装|改名回 app\.asar/);
+    assert.match(blocked.json.error, /purge revert/);
+    assert.match(blocked.json.error, /不会恢复 app\.asar/);
   } finally {
     globalThis.fetch = originalFetch;
     rmSync(dir, { recursive: true, force: true });

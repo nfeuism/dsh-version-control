@@ -81,7 +81,7 @@ The `dsh_version_control` agent tool exposes the same operations (`action`: `lis
 ## Coexistence with dsh-purge
 
 - Once `dsh-purge` is applied it moves `app.asar` aside and runs the unpacked `resources/app` directory. The version-control plugin then reads the current version from `resources/app/package.json`, so version lists, preflight, plugin adaptation and status still work.
-- Upgrades/rollbacks are blocked with a prompt: restore the original in the Purge panel (or run `/purge revert`), restart DSH, then retry. This avoids conflicts between the official installer and Purge's unpacked patches.
+- Upgrades/rollbacks stay blocked as long as `app.asar` is missing (DSH is running from `resources/app`). The Purge panel's revert/disable actions and `/purge revert` only restore host patches; they do **not** repack the unpacked directory back into `app.asar`. Fully quit DSH first, then either reinstall the current official version with the official installer or rename the newest `app.asar.purge-*.bak` back to `app.asar`; reopen DSH and retry the switch. This avoids conflicts between the official installer and Purge's patches.
 - The plugin never modifies or deletes Purge's `resources/app`, `app.asar.purge-*.bak` files or `.dsh/dsh-purge` state.
 
 ## Scope and limits

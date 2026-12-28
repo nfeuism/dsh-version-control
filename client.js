@@ -653,7 +653,7 @@ window.__ModuleLoader__.load({
           ),
           h("div", { className: "dshvc-body" },
             data === null ? h(Banner, { tone: "info" }, h(Spinner), " 正在加载…") : null,
-            purgeApplied ? h(Banner, { tone: "warn" }, "检测到 dsh-purge 已应用（app.asar 已解包为 resources/app）。当前可正常查看版本与检查插件；升级/回退前请先在 Purge 面板恢复原版，或执行 /purge revert，重启 DSH 后再试。") : null,
+            purgeApplied ? h(Banner, { tone: "warn" }, "检测到 dsh-purge 解包布局仍在（app.asar 已移走，DSH 正从 resources/app 运行）。当前可正常查看版本与检查插件；升级/回退前请先完整退出 DSH，用官方安装包重装当前版本，或把最新的 app.asar.purge-*.bak 改名回 app.asar，重开 DSH 后再试。注意：Purge 面板的还原/完全停用与 /purge revert 只还原宿主补丁，不会恢复 app.asar。") : null,
             !supported ? h(Banner, { tone: "warn" }, "当前环境不受支持，只能查看状态，不能执行版本切换。" + (data && data.unsupportedReason ? "（" + data.unsupportedReason + "）" : "（仅支持 Windows x64 与 macOS Apple Silicon 桌面版）")) : null,
             error ? h(Banner, { tone: "bad" }, error) : null,
             notice ? h(Banner, { tone: installing ? "info" : "ok" }, notice) : null,
